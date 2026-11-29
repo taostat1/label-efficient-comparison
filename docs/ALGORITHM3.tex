@@ -1,0 +1,31 @@
+\begin{algorithm}[!htbp]
+\caption{Label-Efficient Comparison among $K$ Training Rules}\label{alg:multiple}
+\small
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\begin{algorithmic}[1]
+\Require \begin{tabular}[t]{@{}l@{}}
+$K>2$ rules, tolerance $g$, error limit $\delta$, and cumulative query counts $N_1<\cdots<N_J$.\\
+Use the inputs of Algorithm~\ref{alg:full} for a fixed CV plan or Algorithm~\ref{alg:population} for population risk.
+\end{tabular}
+\Statex\textbf{Decision:} $I^{ij}=[\ell^{ij},u^{ij}]$ is the interval for $s_i-s_j$, with $I^{ji}=[-u^{ij},-\ell^{ij}]$.
+\Statex\textbf{Stage 1: Label-free preparation}
+\State \textbf{Initialize:} Start at zero with active rules $\mathcal A=\{1,\ldots,K\}$ and a shared cache $\mathcal C=\varnothing$.
+\State \textbf{Bound:} Form public intervals using $\varepsilon^{ij}_0$. Each query direction receives $\delta/(K-1)$ or $\delta_s/(K-1)$.
+\State \textbf{Check:} If a rule qualifies against every other rule, select the first by index.
+\Statex\textbf{Stage 2: Sequential label queries}
+\While{a decision is pending}
+  \State \textbf{Eliminate:} Drop each $i\in\mathcal A$ with $\ell^{ij}>g$ for some other current $j$, simultaneously.
+  \State \textbf{Certify:} Select the smallest survivor $i$ with $u^{ij}\le g$ against every other survivor, if one exists.
+  \State \textbf{Stop:} If a rule is selected, $\mathcal A$ is empty, or no draws remain, break.
+  \State \textbf{Schedule:} Start with all surviving pairs. Later, take the first ranked rule with eligible rivals.
+  \State \textbf{Query:} Advance the scheduled pairs one batch. Buy each missing label once.
+  \State \textbf{Update:} Widen their cumulative CP or betting limits by their current $\varepsilon_N^{ij}$.
+\EndWhile
+\Statex\textbf{Stage 3: Selection and final training}
+\State \textbf{Fallback:} If undecided, use exact CV or paired refits on survivors. Use all rules if $\mathcal A=\varnothing$.
+\State \textbf{Report:} If still undecided at the refit cap, return \textsc{Unresolved} and $|\mathcal C|$.
+\State \textbf{Fit:} Buy missing labels on the final CV subset or a fresh size-$n$ sample and fit the selected rule.
+\Ensure Selected rule or \textsc{Unresolved}, and total distinct labels purchased $|\mathcal C|$.
+\end{algorithmic}
+\end{algorithm}

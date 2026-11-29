@@ -1,42 +1,30 @@
 # Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees
 
-**Label-Efficient Comparison (LEC)** acquires training and evaluation labels in batches and stops once they support a reliable model choice.
+Label-Efficient Comparison (LEC) chooses a training rule before all object–attribute labels are known. It samples weighted label products, buys their missing factors, and reuses each answer. At each inspection the decision interval includes both sampling uncertainty and the current prediction approximation bound. Final training uses the same label cache.
 
-[Algorithm 1](docs/ALGORITHM.md) · [Population extension: Algorithm 2](docs/POPULATION.md) · [Results](docs/RESULTS.md) · [Reproduction](docs/REPRODUCING.md) · [中文算法说明](docs/ALGORITHM_ZH.md)
+## Algorithms in the 11.30 manuscript
 
-Model selection can consume labels beyond those needed for the final fit. In a multi-label task, each object also has several attributes that can be annotated separately. LEC compares two shared logistic training rules **before acquiring all labels in a prescribed cross-validation (CV) plan**. Public features determine a weighted sum of label products and an approximation error bound. Each draw queries at most two labels, and a shared cache avoids repeat purchases.
-
-Algorithm 1 has three stages: **label-free preparation, sequential label queries, and selection with final training**. Its [pseudocode](docs/ALGORITHM.md#queries-and-decisions) and [LaTeX source](docs/ALGORITHM1.tex) follow the manuscript.
-
-The main method starts at a zero anchor and needs **no pilot labels**. It uses a Clopper--Pearson (CP) exact binomial interval at each prespecified inspection, with error probability `delta/J` per look. Acquired labels also tighten the approximation error bound over all completions of the remaining unknown labels. The anchor, risk polynomial, sampling probabilities, and accumulated CP counts stay fixed. The interval supports a choice when its upper endpoint is at most `g`, or its lower endpoint is at least `-g`. Unresolved trials complete exact CV through the same cache before final training.
-
-## Two comparison targets
-
-| Target | Procedure | Entry point |
+| Algorithm | Decision | Code |
 |---|---|---|
-| Fixed CV plan | Zero anchor, cache-refined approximation bound, exact binomial intervals, and exact-CV fallback | **Algorithm 1**, implemented by `whichlabels.compare` |
-| Expected test risk over random training sets | An unresolved public check starts batched queries. Cumulative betting and finite-pool cache bounds guide stopping. An unresolved choice at the query cap triggers paired refits. | [Algorithm 2 research implementation and protocol, November 25](docs/POPULATION.md) |
+| 1 · Fixed cross-validation | Compare two rules on specified splits with exact binomial limits. An unresolved comparison completes CV. | [Installable `whichlabels.compare` API](src/whichlabels/api.py) · [algorithm guide](docs/ALGORITHM.md) |
+| 2 · Population risk | Compare expected test losses over random training sets. A bounded-mean betting interval accumulates the block contributions. At the query cap, independent paired refits handle an unresolved choice. | [Population protocol and research code](docs/POPULATION.md) |
+| 3 · Several rules | Choose one of `K > 2` rules within tolerance of the best. Fixed CV and population risk use the same focused pair schedule and label cache. | [Pair scheduler](paper_reproduction/v11_30/multiple/experiments/shared_resource/lec_k_scheduling_1129/policies.py) · [fixed CV and population runners](paper_reproduction/v11_30/README.md#multiple-rules) |
 
-The paper also derives necessary label-information bounds for fixed feature designs. Sensitivity, dispersion, and approximation conditions yield matching inverse-square dependence on tolerance, with a logarithmic confidence factor. The sequential algorithm uses `log(2J/delta)` in place of `log(1/delta)`, where `J` is the number of inspections. See [the theory map and results](docs/RESULTS.md).
+The installable API accepts an absolute excess-loss tolerance `tolerance` or a relative decrease `relative_drop`. Algorithms 2 and 3 have research entry points in the [11.30 reproduction guide](paper_reproduction/v11_30/README.md). The [Chinese guide](docs/ALGORITHM_ZH.md) summarizes the three targets.
 
-## Manuscript results
+## Reproduce the 11.30 interval and selection audits
 
-The experiments evaluate LEC on simulations, repeated random splits, full validation coverage, and population program risk.
-
-- Across the two fixed CV plans, LEC used 70.5%–94.3% fewer image labels and 89.2%–89.8% fewer text labels on average than full annotation, counting final training. The largest image saving occurred with native features, where both rules met the tolerance in all 20 pools.
-- In the nine population-risk settings, all 108 final LEC intervals contained their respective independent audit estimates. Mean savings relative to the least costly external baseline ranged from 92.7% to 99.1%.
-- Three ablations vary the purchase unit, the update to the approximation bound, and early stopping. Comparison, fallback, and final training share one label cache.
-
-The fixed-plan API in **0.5.0** implements the November 28 prediction-space bound. [RESULTS.md](docs/RESULTS.md) documents the archived November 25 experiments.
-
-## Reproduce the November 25 tables and audits
+Run from the repository root with Python 3.10 or later.
 
 ```bash
-python -m pip install -e ".[reproduce]"
-python paper_reproduction/current/reproduce.py --output build/paper
+python paper_reproduction/v11_30/audit.py --output build/audit
 ```
 
-This generates Tables 1–8, Figure 3, and audit summaries from committed path-level records. The self-contained demo below runs fresh acquisitions; rerunning real-data fits additionally requires the documented frozen feature/label caches. [Reproduction details](docs/REPRODUCING.md).
+The command uses only the standard library. It checks final intervals against 840 exact fixed-CV gaps and 108 independent population-risk audit estimates. For 96 further paths with three or four rules, it checks the selected rule's excess loss and compares label purchases with the least costly comparator on the same paths. Each purchase total includes final training. [Path records, replay instructions and interpretation](paper_reproduction/v11_30/README.md)
+
+On the two-rule real-data plans, LEC used 70.5%–94.3% fewer image labels and 89.2%–89.8% fewer text labels on average than full annotation. With four image rules at `g = 0.0025`, LEC bought 31.6% fewer labels than the cheapest comparator on 32 splits and 10.4% more on eight splits. Both plans used 128 training and 128 validation images per split.
+
+The [11.25 table and figure reporter](paper_reproduction/current/README.md) remains available for the earlier manuscript.
 
 ## Installation
 
@@ -126,7 +114,7 @@ The private modules retain the public-feature and fitting implementations; `_int
 
 See [REPRODUCING.md](docs/REPRODUCING.md). The controlled simulation is self-contained. GoEmotions and ADE20K reruns require the documented prepared feature/label caches. Those datasets, model weights, and hidden label arrays are not bundled in this code repository.
 
-The [November 25 reproduction index](paper_reproduction/current) contains the records for that version. The November 28 manuscript source archive includes its updated table renderers and records, including the native-width image comparisons.
+The [11.30 reproduction guide](paper_reproduction/v11_30/README.md) lists the current audit records and research code. The [11.25 index](paper_reproduction/current/README.md) documents the archived snapshot.
 
 For fixed CV, each batch uses the same public sampling probabilities and preserves all earlier draws. Refinement runs when the raw CP interval supports a choice but its current approximation enlargement does not. Otherwise the previous bound is retained. The active-CV comparator retains its original confidence sequences. Uniform-term and general prediction-assisted statistics retain their applicable bounded-variable intervals. Complete-label counts include final training; coverage and acceptable choices are reported separately.
 

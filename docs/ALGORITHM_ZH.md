@@ -1,5 +1,7 @@
 # LEC 算法与代码对应关系
 
+算法 1 在固定交叉验证划分上比较两个训练规则，提供可安装的 Python 接口。算法 2 比较随机训练集上的期望测试损失。算法 3 在这两种目标下，从多个规则中选出一个损失在容忍度内的规则。各对比较共享标签缓存。第一批同时抽取各对的乘积，后续集中查询尚未支持选择的对手。[11.30 的算法代码、逐路径记录和复算命令](../paper_reproduction/v11_30/README.md)
+
 论文标题为 **Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees**。
 LEC 是 Label-Efficient Comparison 的缩写。公共接口 `whichlabels.compare` 实现论文 Algorithm 1。
 

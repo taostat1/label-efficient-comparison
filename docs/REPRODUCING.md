@@ -1,4 +1,8 @@
-# Reproduce the 11.25 manuscript
+# Reproducing the manuscript
+
+For 11.30, use the [interval and selection audit, path data and algorithm replays](../paper_reproduction/v11_30/README.md).
+
+## Archived 11.25 tables
 
 The November 25 reporter is `paper_reproduction/current/reproduce.py`. It reconstructs **Tables 1–8, Figure 3, and the reported audit summaries** from committed path-level records. For new comparisons with the November 28 prediction bound and the relative-score tolerance, use the [fixed-plan API](ALGORITHM.md).
 

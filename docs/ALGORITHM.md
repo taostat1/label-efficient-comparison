@@ -148,7 +148,7 @@ The comparator fits both candidates using complete training labels for a selecte
 | Theorem 1 | Bounds the paired approximation error using public features in Stage 1 |
 | Theorem 2 | Covers the exact CV score at every prescribed inspection in Stage 2 |
 | Theorem 3 | Controls selection error and total distinct labels through fallback and final training |
-| Theorem 4 and Corollary 3 | Give an information lower bound and matching-order conditions; these results benchmark acquisition rather than drive the implementation |
+| Theorem 8 and Corollary 3 | Give an information lower bound and matching-order conditions; these results benchmark acquisition rather than drive the implementation |
 
-The matching order requires sensitivity, dispersion, and approximation conditions. Algorithm 1's upper bound also includes the logarithmic cost of the prescribed inspections. The population extension uses Theorems 5-7 and a different interval construction; see [Algorithm 2](POPULATION.md).
+The matching order requires sensitivity, dispersion, and approximation conditions. Algorithm 1's upper bound also includes the logarithmic cost of the prescribed inspections. Theorems 4–6 support the [population-risk interval](POPULATION.md). Theorem 7 protects the choice among several rules under [Algorithm 3](ALGORITHM3.tex).
 

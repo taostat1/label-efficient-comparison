@@ -1,4 +1,8 @@
-# Manuscript results and theoretical guarantees
+# Manuscript results
+
+The [11.30 results and audit](../paper_reproduction/v11_30/README.md) include the native-feature comparison and multi-rule selection. The tables below document 11.25.
+
+## Archived results
 
 Algorithm 1 uses exact binomial intervals for a fixed CV plan. Algorithm 2 uses a cumulative betting interval for expected test risk over random training sets. The results below follow the 11.25 manuscript.
 

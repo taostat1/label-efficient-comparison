@@ -1,4 +1,6 @@
-# Current manuscript reproduction
+# Archived 11.25 manuscript reproduction
+
+For the 11.30 release, see the [reproduction guide](../v11_30/README.md).
 
 Run these commands from the repository root.
 

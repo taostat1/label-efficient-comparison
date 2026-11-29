@@ -5,26 +5,31 @@
 \renewcommand{\algorithmicensure}{\textbf{Output:}}
 \renewcommand{\algorithmiccomment}[1]{\hfill\textnormal{\# #1}}
 \begin{algorithmic}[1]
-\Require $P,Q$, public features, $n,\lambda,g$, $\delta_c+\delta_s+\delta_r\le\delta$, fractions $\mathcal G$, inspections and query/refit caps
-\Statex\textbf{Stage 1: Label-free Preparation}
-\State \textbf{Initialize:} set $\theta_{j0}\gets0$ for $j=A,B$ and $\mathcal C\gets\varnothing$.
-\State \textbf{Approximation:} compute the public bounds $M$ and $\varepsilon_0$. Set $\varepsilon\gets\varepsilon_0$. \Comment{random training sets}
-\State \textbf{Public interval:} set $J\gets[-M,M]$ and $I\gets[-M-\varepsilon,M+\varepsilon]$.
-\State \textbf{Check:} proceed to Stage 3 if $\sup I\le g$ or $\inf I\ge-g$.
-\State \textbf{Sampling law:} use $p_{t,k}\propto|a_{t,k}|$ in each new block. \Comment{block-specific weights}
-\Statex\textbf{Stage 2: Sequential Label Queries}
-\For{inspections $N$ within the query cap}
- \State \textbf{Query:} draw blocks through $N$, buy missing labels, and record each $Z_t$ by \eqref{eq:population_draw}.
- \State \textbf{Betting:} $J\gets J\cap\{m:K_N^\pm(m)\le2/\delta_s\}$. \Comment{bounded mean}
- \State \textbf{Refine:} $\varepsilon\gets\min\{\varepsilon,\varepsilon_{\rm cache}(\mathcal C)\}$ for known finite pools. \Comment{score-moment bounds}
- \State \textbf{Risk interval:} set $I\gets[\inf J-\varepsilon,\sup J+\varepsilon]$ if $J\ne\varnothing$, and $I\gets\mathbb R$ otherwise.
- \State \textbf{Stop:} if $\sup I\le g$ or $\inf I\ge-g$, break.
+\Require \begin{tabular}[t]{@{}l@{}}
+Training and test laws $P,Q$ with public features $Z_A,Z_B$, training size $n$, ridge penalty $\lambda$.\\
+Tolerance $g$, error limit $\delta$, betting fractions $\mathcal G$, query grid, and caps for queries and refits.\\
+Allocate $\delta_c+\delta_s+\delta_r\le\delta$ to feature bounds, queries, and paired refits, respectively.
+\end{tabular}
+\Statex\textbf{Decision:} $\Delta_n$ is $A$'s risk minus $B$'s. Interval $I$ supports $A$ if $\sup I\le g$ and $B$ if $\inf I\ge-g$.
+\Statex\textbf{Stage 1: Label-free preparation}
+\State \textbf{Initialize:} Start both Newton steps at zero and set the object--attribute cache $\mathcal C\gets\varnothing$.
+\State \textbf{Bound:} Obtain a public range $|Z_t|\le M$ and a bound $|\mu-\Delta_n|\le\varepsilon_0$ for the common mean $\mu$.
+\State \textbf{Check:} Set $J_0\gets[-M,M]$, $I_0\gets[-M-\varepsilon_0,M+\varepsilon_0]$. If $I_0$ supports a rule, go to Stage 3.
+\Statex\textbf{Stage 2: Sequential label queries}
+\For{each inspection at $N$ blocks with previous count $N^-$, initially zero}
+  \State \textbf{Sample:} Draw independent blocks of $n$ objects from $P$ and one from $Q$. Set $\varepsilon_N\gets\varepsilon_{N^-}$.
+  \State \textbf{Query:} Use the batch-entry cache in $\Gamma_t$. Buy missing labels and record $Z_t$ by \eqref{eq:population_draw}.
+  \State \textbf{Bet:} For each mean $m$, update $K_N^\pm(m)$ with all $N$ block values and betting fractions $\mathcal G$.
+  \State \textbf{Retain:} Keep in $J_N$ the means in $J_{N^-}$ with both scores $\le 2/\delta_s$. \Comment{bounded mean}
+  \State \textbf{Refine:} If only $\varepsilon_N$ blocks a choice on a known finite pool, set $\varepsilon_N\gets\min\{\varepsilon_N,\text{cache bound}\}$.
+  \State \textbf{Widen:} Set $I_N\gets[\inf J_N-\varepsilon_N,\sup J_N+\varepsilon_N]$ if $J_N\ne\varnothing$, else $I_N\gets\mathbb R$.
+  \State \textbf{Stop:} If $I_N$ supports a rule, break.
 \EndFor
-\Statex\textbf{Stage 3: Selection and Final Training}
-\State \textbf{Fallback:} if undecided at the query cap, update $I$ by independent paired refits at level $\delta_r$.
-\State If still undecided at the refit cap, return \textsc{Unresolved} and $|\mathcal C|$.
-\State \textbf{Select:} choose $j=A$ if $\sup I\le g$ and $j=B$ otherwise.
-\State Buy missing labels for a new size-$n$ sample and fit $j$. \Comment{independent final sample}
-\Ensure Decision $(j,I)$ or \textsc{Unresolved}, and distinct label count $|\mathcal C|$.
+\Statex\textbf{Stage 3: Selection and final training}
+\State \textbf{Refit:} If undecided at the query cap, update $I$ using independent paired refits at level $\delta_r$.
+\State \textbf{Report:} If still undecided at the refit cap, return \textsc{Unresolved} and $|\mathcal C|$.
+\State \textbf{Select:} Choose a rule $j$ supported by the latest $I$, taking $A$ if both qualify.
+\State \textbf{Fit:} Buy missing labels for a new size-$n$ sample from $P$ and fit $j$. \Comment{independent final sample}
+\Ensure Decision $(j,I)$ or \textsc{Unresolved}, and distinct labels purchased $|\mathcal C|$.
 \end{algorithmic}
 \end{algorithm}

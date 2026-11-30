@@ -1,0 +1,14 @@
+\begin{table}[htbp]\centering\footnotesize
+\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+Feature distance $\alpha=0.1$ & \multicolumn{2}{c}{$\lambda=.25$} & \multicolumn{2}{c}{$\lambda=.5$} & \multicolumn{2}{c}{$\lambda=2$}\\
+Method \quad Signal $s$ & 0 & 4 & 0 & 4 & 0 & 4\\\midrule
+@ROWS@
+\midrule
+Feature distance $\alpha=0.6$ & \multicolumn{2}{c}{$\lambda=.25$} & \multicolumn{2}{c}{$\lambda=.5$} & \multicolumn{2}{c}{$\lambda=2$}\\
+Method \quad Signal $s$ & 0 & 4 & 0 & 4 & 0 & 4\\\midrule
+@ROWS2@
+\bottomrule\end{tabular*}
+\caption{Distinct labels purchased, including final training. Entries give means over 100 pools, with standard deviations in grey. Bold marks the lowest unrounded mean, including ties. Below each dashed line, the three controls change the purchase unit, the approximation bound or the stopping rule.}
+\label{tab:simulation_labels}
+\end{table}

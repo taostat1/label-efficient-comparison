@@ -1,0 +1,9 @@
+\begin{table}[htbp]\centering\footnotesize
+\setlength{\tabcolsep}{.45pt}\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}\toprule
+ & \multicolumn{4}{c}{GoEmotions} & \multicolumn{5}{c}{ADE20K}\\\cmidrule(lr){2-5}\cmidrule(lr){6-10}
+Method & T1 & T2 & T3 & T4 & V1 & V2 & V3 & \shortstack{V4\\projected} & \shortstack{V4\\native}\\
+@ROWS@
+\bottomrule\end{tabular*}
+\caption{Distinct labels in thousands, including final training, over 12 paths per setting. Grey subscripts give standard deviations. V4 compares the same encoders with projected or native features. Savings use the lowest external mean in each column. All three controls share LEC's training sets, test objects and final samples.}\label{tab:population_comparison}
+\end{table}

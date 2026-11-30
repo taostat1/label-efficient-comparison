@@ -1,0 +1,9 @@
+\begin{table}[htbp]\centering\footnotesize
+\setlength{\tabcolsep}{1pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}\toprule
+ & \multicolumn{3}{c}{ADE20K, projected} & \multicolumn{3}{c}{ADE20K, native} & GoEmotions\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}Method \quad $g$ & .0025 & .00375 & .005 & .0025 & .00375 & .005 & .005\\
+@ROWS@
+\bottomrule\end{tabular*}
+\caption{Label purchases under repeated random splits. The first row counts pools where only $A$, only $B$ or both rules qualify. Mean label counts in thousands include final training. Grey subscripts give standard deviations across 20 pool means, each based on three paths. Bold marks minima. Ablations follow the~dashed~line.}\label{tab:attribution}
+\end{table}

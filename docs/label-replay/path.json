@@ -4,70 +4,77 @@
   "plan": "full validation coverage",
   "pool": 0,
   "path": 0,
-  "seed": 202613020402,
+  "seed": 16721997243030512954,
   "tolerance": 0.005,
   "image_indexing": "One-based positions in the sampled pool",
   "images": [
-    1326,
-    3703,
-    2653,
-    1781
+    850,
+    2850,
+    144,
+    2911
   ],
   "attributes": [
     "person",
-    "tree",
-    "car"
+    "sky",
+    "road"
   ],
   "labels": [
     {
-      "key": 7954,
-      "image": 1326,
+      "key": 5098,
+      "image": 850,
       "attribute": "person",
       "value": 1,
-      "first_draw": 702
+      "first_draw": 67
     },
     {
-      "key": 22216,
-      "image": 3703,
-      "attribute": "person",
+      "key": 5095,
+      "image": 850,
+      "attribute": "sky",
       "value": 0,
-      "first_draw": 702
+      "first_draw": 2036
     },
     {
-      "key": 15914,
-      "image": 2653,
-      "attribute": "tree",
-      "value": 0,
-      "first_draw": 735
-    },
-    {
-      "key": 10685,
-      "image": 1781,
-      "attribute": "car",
+      "key": 17095,
+      "image": 2850,
+      "attribute": "sky",
       "value": 1,
-      "first_draw": 791
+      "first_draw": 67
+    },
+    {
+      "key": 861,
+      "image": 144,
+      "attribute": "road",
+      "value": 0,
+      "first_draw": 91
+    },
+    {
+      "key": 17463,
+      "image": 2911,
+      "attribute": "road",
+      "value": 1,
+      "first_draw": 1777
     }
   ],
   "draws": [
     {
-      "n": 702,
+      "n": 67,
       "pair": [
-        7954,
-        22216
+        5098,
+        17095
       ]
     },
     {
-      "n": 735,
+      "n": 91,
       "pair": [
-        7954,
-        15914
+        861,
+        5098
       ]
     },
     {
-      "n": 1672,
+      "n": 5687,
       "pair": [
-        7954,
-        10685
+        5098,
+        17463
       ]
     }
   ],
@@ -81,129 +88,137 @@
   ],
   "consecutive_draws": [
     {
-      "n": 789,
+      "n": 1776,
       "pair": [
-        864,
-        22005
+        7226,
+        20788
       ],
       "values": [
         1,
-        0
+        1
       ],
       "first_draws": [
-        789,
-        789
+        1776,
+        1776
       ],
-      "total_labels": 1527
+      "total_labels": 3309
     },
     {
-      "n": 790,
+      "n": 1777,
       "pair": [
-        5280,
-        12377
+        10161,
+        17463
       ],
       "values": [
         0,
-        0
-      ],
-      "first_draws": [
-        790,
-        790
-      ],
-      "total_labels": 1529
-    },
-    {
-      "n": 791,
-      "pair": [
-        10685,
-        19288
-      ],
-      "values": [
-        1,
         1
       ],
       "first_draws": [
         791,
-        791
+        1777
       ],
-      "total_labels": 1531
+      "total_labels": 3310
     },
     {
-      "n": 792,
+      "n": 1778,
       "pair": [
-        4238,
-        18878
+        2632,
+        15446
       ],
       "values": [
         0,
         1
       ],
       "first_draws": [
-        792,
-        792
+        1778,
+        1778
       ],
-      "total_labels": 1533
+      "total_labels": 3312
+    },
+    {
+      "n": 1779,
+      "pair": [
+        10908,
+        23404
+      ],
+      "values": [
+        0,
+        0
+      ],
+      "first_draws": [
+        1779,
+        1779
+      ],
+      "total_labels": 3314
     }
   ],
   "weighted_draw": {
     "edges": [
       0.0,
-      0.20252852928448015,
-      0.515284589410622,
-      0.8175130891018882,
-      0.9877666344217573,
+      0.1829420571701097,
+      0.5749299078632143,
+      0.8026216894012764,
+      0.826517208761799,
       1.0
     ],
-    "point": 0.658973707036439,
+    "point": 0.7550427890846549,
     "selected": 2
   },
   "inspections": [
     {
       "draws": 128,
-      "lower": -0.03478778687883464,
-      "upper": 0.03085271977642925,
-      "labels": 256,
+      "lower": -0.03673710072647786,
+      "upper": 0.02886568127337171,
+      "labels": 255,
       "choice": "unresolved"
     },
     {
       "draws": 256,
-      "lower": -0.020222313722790215,
-      "upper": 0.026253506660756626,
-      "labels": 512,
+      "lower": -0.028247532007584963,
+      "upper": 0.018184697033984946,
+      "labels": 508,
       "choice": "unresolved"
     },
     {
       "draws": 512,
-      "lower": -0.013386455956405847,
-      "upper": 0.019484983025320802,
-      "labels": 1006,
+      "lower": -0.024534682309621837,
+      "upper": 0.008256499693422239,
+      "labels": 1003,
       "choice": "unresolved"
     },
     {
       "draws": 1024,
-      "lower": -0.010869070003386013,
-      "upper": 0.012400294872120524,
-      "labels": 1964,
+      "lower": -0.016471929605031514,
+      "upper": 0.006752267095988386,
+      "labels": 1961,
       "choice": "unresolved"
     },
     {
       "draws": 2048,
-      "lower": -0.01042584763920105,
-      "upper": 0.0060663596473836375,
-      "labels": 3796,
+      "lower": -0.009258015412477477,
+      "upper": 0.007203602075191595,
+      "labels": 3783,
       "choice": "unresolved"
     },
     {
       "draws": 4096,
-      "lower": -0.009451451436110564,
-      "upper": 0.0022629580870996606,
-      "labels": 6949,
+      "lower": -0.006036520179786252,
+      "upper": 0.005648124949250811,
+      "labels": 6972,
+      "choice": "unresolved"
+    },
+    {
+      "draws": 8192,
+      "lower": -0.004641213870398313,
+      "upper": 0.0036745109915132996,
+      "labels": 11896,
       "choice": "A"
     }
   ],
-  "comparison_labels": 6949,
-  "final_new": 575,
-  "total_labels": 7524,
+  "comparison_labels": 11896,
+  "final_new": 379,
+  "total_labels": 12275,
   "pool_labels": 24576,
+  "tracked": 5098,
   "choice": "A"
 }

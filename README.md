@@ -8,22 +8,22 @@ Which labels do two training rules need before we can choose between them? Label
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/label-replay/label-purchases.png">
-  <img src="docs/label-replay/label-purchases.gif" width="960" alt="LEC samples weighted label pairs on ADE20K. Three draws buy two, one and zero new labels. At 4,096 draws the upper loss-gap endpoint reaches 0.00226 and certifies rule A.">
+  <img src="docs/label-replay/label-purchases.gif" width="960" alt="Three weighted pairs buy two, one and zero new labels. A cumulative interval certifies a rule.">
 </picture>
 
-Follow the *person* label for image 1326 through three selected draws from one ADE20K run. Amber marks a new purchase. A teal outline marks an answer reused in the current pair.
+Follow the person label on image 850 across three draws from one ADE20K comparison. Amber marks a purchase and a teal outline marks a cache hit.
 
 <details>
 <summary>Read the replay at your own pace</summary>
 
-| Draw | What happens | New labels |
+| Draw | Labels requested | New purchases |
 |---:|---|---:|
-| 702 | A random draw selects the person labels on images 1326 and 3703. Both answers are missing. | 2 |
-| 735 | The same person label on 1326 pairs with the tree label on 2653. Only the tree answer is missing. | 1 |
-| 789–792 | Four consecutive draws add four products. Draw 791 buys the car label on image 1781 and the person label on image 3215. | 2 per draw |
-| 1,672 | The person label on 1326 pairs with the car label on 1781, first bought at draw 791. This product enters the estimate using two cached answers. | 0 |
+| 67 | person on image 850 and sky on image 2850 | 2 |
+| 91 | road on image 144 and person on image 850 | 1 |
+| 1,776–1,779 | Four consecutive draws add four products. | 2, 1, 2, 2 |
+| 5,687 | person on image 850 and road on image 2911 | 0 |
 
-The replay shows selected draws in order. Within each batch, the first draw to request a label gets credit for its purchase. At 2,048 draws the upper endpoint of the loss difference is 0.00607. At 4,096 draws it is 0.00226, below the tolerance of 0.005. LEC chooses A. Its 6,949 comparison labels and 575 additional final-training labels total 7,524 distinct purchases. [Replay data](docs/label-replay/path.json) · [Experimental record](reproduction/records/two_rule_intervals.csv)
+At 4,096 draws the choice was still open. At 8,192 draws the upper endpoint was 0.00367 and LEC selected A at tolerance 0.005. It bought 11,896 labels during comparison and 379 for final training, for a total of 12,275. [Replay data](docs/label-replay/path.json) · [Experiment records](reproduction/records/two_rule_intervals.csv)
 
 </details>
 
@@ -53,7 +53,7 @@ from whichlabels import LabelCache, compare, prepare_comparison
 
 prepared = prepare_comparison(a, b, plan, penalty=0.5)
 cache = LabelCache(a.shape[0], a.shape[1], acquire)
-result = compare(prepared, cache, final_indices, relative_drop=0.005, delta=0.05, seed=17)
+result = compare(prepared, cache, final_indices, relative_drop=0.005, delta=0.05, seed=42)
 print(result["choice"], result["interval"], result["total_labels"])
 ```
 
@@ -68,6 +68,8 @@ python reproduction/verify_simulation.py --rerun
 ```
 
 The first command checks recorded intervals and decisions. The second rebuilds the numerical tables and Figure 3. The third runs the four-rule simulation from its seeds and checks each path against its recorded result. The [reproduction guide](reproduction/README.md) gives the data requirements for real-data refits. See the [results](docs/RESULTS.md) for the coverage and label-cost summaries.
+
+The complete rerun starts by regenerating the feature projections, pools and splits. [End-to-end study runner](reproduction/studies/run.py) · [Matching design files](reproduction/records/designs.zip)
 
 ## Citation
 

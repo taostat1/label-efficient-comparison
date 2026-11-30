@@ -16,7 +16,7 @@ SPEC.loader.exec_module(audit)
 class ManuscriptAuditTest(unittest.TestCase):
     def test_interval_and_choice_counts(self):
         rows = audit.two_rule_summary()
-        for target, counts in (("fixed", [840, 824, 838]), ("population", [108, 108, 108])):
+        for target, counts in (("fixed", [840, 836, 840]), ("population", [108, 108, 108])):
             selected = [row for row in rows if row["target"] == target]
             self.assertEqual([sum(row[k] for row in selected) for k in ("paths", "inside", "within_g")], counts)
         v4 = [row for row in rows if row["target"] == "population" and row["plan"] == "V4"]
@@ -26,8 +26,8 @@ class ManuscriptAuditTest(unittest.TestCase):
         rows = audit.multi_rule_summary()
         self.assertEqual(sum(row["within_g"] for row in rows), 96)
         by_plan = {row["design"]: row for row in rows if row["g"] == .0025}
-        self.assertEqual(by_plan["ADE20K 8 splits"]["saving_pct"], -10.4)
-        self.assertEqual(by_plan["ADE20K 32 splits"]["saving_pct"], 31.6)
+        self.assertEqual(by_plan["ADE20K 8 splits"]["saving_pct"], -0.3)
+        self.assertEqual(by_plan["ADE20K 32 splits"]["saving_pct"], 50.5)
 
     def test_readme_replay_matches_the_projected_image_path(self):
         replay = json.loads((SCRIPT.parents[1] / "docs/label-replay/path.json").read_text(encoding="utf-8"))

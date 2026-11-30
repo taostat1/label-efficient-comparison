@@ -1,12 +1,15 @@
 {
-  "simulation_label_table.tex": "f54d018e61935c4b5462b29c5e2a734aa5fc15757cad0eefdc7ed00b96d1ddb0",
-  "combined_coverage_comparison.tex": "8f4e371a3bae2a72ca4acfbdf6257f2839bedd1908804d923d1c168863529b9e",
-  "combined_population_comparison.tex": "ea2c8c8aa1e752caf3b0c70a80145ae85320bc44e5687dae8bbb5f070c7cb801",
-  "multiple_real_table.tex": "827c68723482fe755ff089ffb5150743e5d4876c4f34bd577daabcd3f4c65b3a",
-  "full_coverage_bars.tikz": "41df8ae4fdaecee5fcb1b4c7412ec3ea446709e70804b91700011ba459741e6d",
-  "combined_fixed_comparison.tex": "870a5af0fc7e290b82fb4bbea76229fc44d73ddd071dd7958ccc3f6aafc4447b",
-  "simulation_boundary_table.tex": "e5b60e1d576889fc20bd9070361aa73adfcf795aaeca480a555a65fc4979ed4c",
-  "combined_diagnostic_results.tex": "8a303621d095fb1433f58fd477cbed393ddd0b67088f682162538aa3edc5e1c4",
-  "multiple_short_image_table.tex": "aebf0e6f7cecccdce354a4f935afadf18470ca939652f80d2254110b11ca218b",
-  "text_width_comparison.tex": "edeecb612191a17f0c608ad0bc4401f036558475ae24eaf38904d4d9dc4ed004"
+  "combined_coverage_comparison.tex": "d2a4789660798c26d2c9a2bf5b294cd154c3d38ee758c11f5d08797e1a5a70bd",
+  "combined_diagnostic_results.tex": "2efee0647bce567ea65163cd7303d7ed55c7c636030801fe8d6779e1e5877fe8",
+  "combined_fixed_comparison.tex": "c1c5500211506f545fd8427aa21128d6622060e0304aeca347bb698c1711bc56",
+  "combined_population_comparison.tex": "aadd5a2fddda76923296d9ac8e8db79be95208b8c1a3a4b35440a566173f6682",
+  "config_table.tex": "c8cf418b41fefdcb27f08b132011e5773bce8438a71346e601fcbd17d0cd784b",
+  "full_coverage_bars.tikz": "4b1ba773dcf3940bc2de74a74122a8f518f42c8902fd2a8420a2098d50b77f5d",
+  "multi_sim_rows.tex": "13ec426fa1dda8e0ad82aa8abbb2894547dd5450e78c451f6469257b16db0a36",
+  "multiple_real_table.tex": "c71953c10acf5c4a179614d47cb35a32f5ec4fb93a6e9d60758aaff089712c0b",
+  "multiple_short_image_table.tex": "b0d0b6946148bcc1be3123de20de11960fd56a77ce3dd584311aa77b524bede4",
+  "population_interval_control_table.tex": "1405296bf2674aa7774b61a24c37b55f6adef1467eafd05fa4b09af2010b1aac",
+  "simulation_boundary_table.tex": "4b3695a1ec92dd28e5fbb306bc2ad2bd144fb2e9c341b74c4fb25d6855858ab0",
+  "simulation_label_table.tex": "d302a4f7fb55511a2c8bc57430998e91a2993d421e46d46bfe764faffd158fc8",
+  "text_width_comparison.tex": "b98196536b8f376d684a189f136eccea18be51ba7aceeffa5aa4bdb8eabc441d"
 }

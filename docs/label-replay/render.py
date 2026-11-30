@@ -106,14 +106,22 @@ DRAW_TITLES = [
     ("Reuse one answer", "复用一个答案"),
     ("Reuse both answers", "两个答案都已买过"),
 ]
-DRAW_NOTES = [
-    ("The sampled pair asks whether two images contain a person.", "这次抽样要问两张图里是否有人。"),
-    ("The person label for image 1326 is already in the cache.", "图 1326 的“行人”标签已经在缓存里。"),
-    ("The car label was bought at draw 791. This pair still contributes to the loss-gap estimate.",
-     "“汽车”标签已在第 791 次抽样时购得。这对标签的乘积仍计入损失差估计。"),
-]
 ATTRS = {"building": ("Building", "建筑"), "sky": ("Sky", "天空"), "tree": ("Tree", "树木"),
          "road": ("Road", "道路"), "person": ("Person", "行人"), "car": ("Car", "汽车")}
+
+
+def draw_note(data,index):
+    tracked=data["tracked"]
+    lookup={a["key"]: a for a in data["labels"]}
+    image=lookup[tracked]["image"]
+    if index==0:
+        return ("Both requested answers are missing from the cache.","这次请求的两个答案都需要购买。")
+    if index==1:
+        return (f"The person label on image {image} is already in the cache.",f"图 {image} 的“行人”标签已经买过。")
+    other=next(k for k in data["draws"][2]["pair"] if k!=tracked)
+    m=lookup[other]["first_draw"]
+    return (f"Both answers are cached. The second label first appeared at draw {m:,}.",
+            f"两个答案都已购买，另一标签最早出现在第 {m:,} 次抽样。")
 
 
 def draw_cache(plate, data, selected, reveal):
@@ -154,7 +162,7 @@ def draw_scene(data, index, reveal, fonts):
     plate = Plate(fonts.lang, fonts)
     selected = data["draws"][index]
     n = selected["n"]
-    plate.header(n, "draw", DRAW_TITLES[index], DRAW_NOTES[index])
+    plate.header(n, "draw", DRAW_TITLES[index], draw_note(data,index))
     draw_cache(plate, data, selected, reveal)
     keyed = {item["key"]: item for item in data["labels"]}
     factors = [keyed[key] for key in selected["pair"]]
@@ -253,12 +261,8 @@ def consecutive_scene(data, count, fonts):
         plate.text(802, y, f'{row["total_labels"]:,}', size=21)
         plate.line((35, y+21, 925, y+21), blend(WHITE, RULE, .64))
     plate.line((35, 397, 925, 397), RULE)
-    if rows[-1]["n"] >= 791:
-        plate.text(36, 426, "Draw 791 buys the car label for image 1781. Watch for it at draw 1,672.",
-                   "第 791 次买到图 1781 的“汽车”标签。留意第 1,672 次怎样复用它。", size=20)
-    else:
-        plate.text(36, 426, "Amber marks a new label. Each answer stays in the cache.",
-                   "琥珀色标出刚买的标签。每个答案都会存入缓存。", size=20)
+    plate.text(36, 426, "Amber marks a new label. Each answer stays in the cache.",
+               "琥珀色标出刚买的标签。每个答案都会存入缓存。", size=20)
     return plate.finish()
 
 
@@ -266,14 +270,17 @@ def interval_scene(data, final, reveal, fonts):
     plate = Plate(fonts.lang, fonts)
     rows = data["inspections"][-3:]
     current = rows[-1 if final else -2]
-    title = ("Stop and choose rule A", "停止查询，选择规则 A") if final else (
+    choice=data["choice"]
+    is_a=choice=="A"
+    title = (f"Stop and choose rule {choice}", f"停止查询，选择规则 {choice}") if final else (
         "The choice is still open", "继续查询")
-    note = ("The upper endpoint is below the allowed excess loss.", "区间上端已低于允许的额外损失。") if final else (
+    note = (("The upper endpoint is below the allowed excess loss.", "区间上端已低于允许的额外损失。") if is_a else ("The lower endpoint supports choosing rule B.", "区间下端足以支持选择规则 B。")) if final else (
         "The interval uses all draws so far and includes the approximation error.",
         "区间汇总了此前所有抽样，并在两端计入近似误差。")
     plate.header(current["draws"], "inspection", title, note)
     left, right = 160, 566
-    lo, hi = -.014, .014
+    limit = 1.12*max(data["tolerance"], *(abs(r[k]) for r in rows for k in ("lower","upper")))
+    lo, hi = -limit, limit
     def pos(value):
         return left + (value-lo)/(hi-lo)*(right-left)
     g = data["tolerance"]
@@ -297,17 +304,17 @@ def interval_scene(data, final, reveal, fonts):
         for endpoint in (x0, x1):
             plate.line((endpoint, y-7, endpoint, y+7), clr, 1.5)
         if newest:
-            plate.dot(x1, y, 3.7, clr)
+            plate.dot(x1 if is_a else x0, y, 3.7, clr)
     plate.line((left, 346, right, 346), GRAY)
     for value, label in ((-g, "−0.005"), (0, "0"), (g, "+0.005")):
         x = pos(value)
         plate.line((x, 346, x, 352), GRAY)
         plate.text(x, 370, label, size=18, anchor="mm")
-    plate.text(632, 177, "Upper endpoint", "区间上端", size=22)
-    plate.text(630, 227, f'{current["upper"]:.5f}', size=48)
+    plate.text(632, 177, "Upper endpoint" if is_a else "Lower endpoint", "区间上端" if is_a else "区间下端", size=22)
+    plate.text(630, 227, f'{current["upper" if is_a else "lower"]:.5f}', size=48)
     plate.line((632, 273, 919, 273), blend(WHITE, RULE, .7))
     plate.text(632, 304, "Allowed excess loss", "允许的额外损失", size=20)
-    plate.text(632, 348, f"{g:.3f}", size=34)
+    plate.text(632, 348, f"{g if is_a else -g:.3f}", size=34)
     plate.line((35, 397, 926, 397), RULE)
     if final:
         comp, train, total = (data[k] for k in ("comparison_labels","final_new","total_labels"))

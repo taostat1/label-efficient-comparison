@@ -1,0 +1,9 @@
+\begin{table}[!htbp]\centering\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{.94}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+ & \multicolumn{2}{c}{ADE20K, 32 splits} & \multicolumn{2}{c}{GoEmotions}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}Method \quad $g$ & .0025 & .005 & .005 & .02\\
+@ROWS@
+\bottomrule\end{tabular*}
+\caption{Mean distinct labels in thousands, including final training. Grey subscripts give standard deviations across pool means. Savings are relative to the least costly comparator above LEC in each column. Bold marks unrounded minima.}\label{tab:multi_real}
+\end{table}

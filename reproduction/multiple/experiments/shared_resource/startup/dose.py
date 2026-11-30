@@ -14,17 +14,9 @@ def fixed(plan,pool,ranked=False):
         anchors={(int(r["K"]),int(r["path"]),float(r["g"]),r["arm"]):int(r["total"])
                  for r in csv.DictReader(f)}
     # Full-label audits are loaded separately and used only to score a completed choice.
-    if pool==101:
-        from compare import audit
-        losses,err=audit(z,y,splits)
-        radius=max(err)
-    else:
-        source= (SHARED/f"matched_splits/pool_{pool}.csv" if plan=="matched"
-                 else SHARED/"label_free_start/image_plan_checks.csv")
-        with source.open(newline="") as f:
-            r=next(r for r in csv.DictReader(f) if int(r["pool"])==pool and r.get("plan",plan)==plan)
-        losses=np.array(json.loads(r["losses"]))
-        radius=float(r.get("solver_error") or r["max_solver_err"])
+    from compare import audit
+    losses, err = audit(z, y, splits)
+    radius = max(err)
     rows=[]
     train=np.unique(np.concatenate([tr for tr,_ in splits]))
     trainkeys=keys(train,y.shape[1])

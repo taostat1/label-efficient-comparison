@@ -1,0 +1,8 @@
+\begin{table}[htbp]\centering\footnotesize
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Fixed CV} & \multicolumn{4}{c}{Population risk}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}Method & Repeated & Coverage & T1 & T2 & T3 & T4\\\midrule
+@ROWS@
+\bottomrule\end{tabular*}
+\caption{GoEmotions sensitivity to reducing rule $B$ to two projected coordinates. The rules fit 20 and 10 coefficients. Label counts in thousands include final training. The first row uses Active CV \citep{zrnic2024} on fixed splits and paired refits \citep{bates2024cv} for population risk. Standard deviations are across pool means for fixed CV and across paths for population risk.}\label{tab:cache_ablation}
+\end{table}

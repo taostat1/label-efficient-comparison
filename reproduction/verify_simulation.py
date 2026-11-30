@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rerun", action="store_true", help="generate fresh simulation paths before verifying them")
     args = parser.parse_args()
-    if args.rerun:
+    if args.rerun or not (RESEARCH / "retained_margin/four_rule_simulation.csv").exists():
         subprocess.run([sys.executable, str(RESEARCH / "simulation_check.py")], check=True)
     actual = read_paths(RESEARCH / "retained_margin" / "four_rule_simulation.csv")
     expected = read_paths(HERE / "records" / "four_rule_simulation.csv")

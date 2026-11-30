@@ -3,6 +3,7 @@
 Run with the workspace validation Python: refit_study.py --start 0 --stop 12.
 Pools 0--5 reproduce Table 6. Pools 6--11 are held out from this comparison.
 """
+from whichlabels._study_seed import protocol_rng as _study_rng
 import argparse
 import csv
 import json
@@ -78,15 +79,16 @@ def shared_evaluation(full, designs, labels, final, seed, g, prequeries=None,
     if prequeries is not None:
         cache.query_keys(prequeries, "products")
     cache.query_objects(training, "training")
+    edges = list(combinations(range(len(designs)), 2))
     train_charge = cache.stage_counts["training"]
     # Conditional on purchased labels, exact logistic evaluation is affine in the rest.
     keys_seen = np.flatnonzero(cache.seen)
     centers = centers + weights[:, keys_seen] @ (2*cache.query_keys(keys_seen, "reuse")-1)
     weights = weights.copy()
     weights[:, keys_seen] = 0.
-    w = np.stack([weights[i] - weights[j] for i, j in EDGES], axis=1)
+    w = np.stack([weights[i] - weights[j] for i, j in edges], axis=1)
     proposals = np.zeros_like(w)
-    for j, edge in enumerate(EDGES):
+    for j, edge in enumerate(edges):
         mass = abs(w[:, j])
         valid = mass > 0
         if not valid.any():
@@ -96,20 +98,20 @@ def shared_evaluation(full, designs, labels, final, seed, g, prequeries=None,
         proposals[valid, j] = .9*s/s.sum() + .1*base if s.sum() else base
     all_keys = np.flatnonzero(np.any(w != 0, axis=1))
     law = SamplingLaw(proposals.max(axis=1)) if len(all_keys) else None
-    rng = np.random.default_rng([seed, 139, 44])
-    pair_rng = [np.random.default_rng([seed,139,44,i,j]) for i,j in EDGES] if independent else []
+    rng = _study_rng([seed, 139, 44])
+    pair_rng = [_study_rng([seed,139,44,i,j]) for i,j in edges] if independent else []
     ratios = np.zeros_like(w)
     if law:
         ratios[all_keys] = w[all_keys] / law.prob[all_keys,None]
     bounds = (abs(ratios) * (1+abs(pred[:,None]))).max(axis=0)
-    gaps = np.array([centers[i] - centers[j] for i,j in EDGES])
-    eps = np.zeros(len(EDGES)) if allowances is None else np.asarray(allowances)
+    gaps = np.array([centers[i] - centers[j] for i,j in edges])
+    eps = np.zeros(len(edges)) if allowances is None else np.asarray(allowances)
     cv = pred @ w
-    upper = np.zeros((len(RULES),len(RULES)))
-    for j,(a,b) in enumerate(EDGES):
+    upper = np.zeros((len(designs),len(designs)))
+    for j,(a,b) in enumerate(edges):
         radius = abs(w[:,j]).sum()+eps[j]+GUARD
         upper[a,b], upper[b,a] = gaps[j]+radius, -gaps[j]+radius
-    active = list(range(len(RULES)))
+    active = list(range(len(designs)))
     chosen = None
     observations = []
     previous = 0
@@ -117,8 +119,8 @@ def shared_evaluation(full, designs, labels, final, seed, g, prequeries=None,
     for n in (0,*DEFAULT_CHECKS):
         if n and law:
             if independent:
-                vals = np.zeros((n-previous,len(EDGES)))
-                for j,(a,b) in enumerate(EDGES):
+                vals = np.zeros((n-previous,len(edges)))
+                for j,(a,b) in enumerate(edges):
                     if a in active and b in active:
                         ids = law.sample(pair_rng[j], n-previous)
                         signs = 2*cache.query_keys(ids, "validation")-1
@@ -133,10 +135,10 @@ def shared_evaluation(full, designs, labels, final, seed, g, prequeries=None,
             missing = all_keys[~cache.seen[all_keys]]
             fixed = (2*cache.query_keys(seen, "reuse")-1) @ w[seen]
             rem = abs(w[missing]).sum(axis=0)
-            for j,(a,b) in enumerate(EDGES):
+            for j,(a,b) in enumerate(edges):
                 if a not in active or b not in active:
                     continue
-                lo,hi = bet_interval(data[:,j], bounds[j], DELTA/len(EDGES))
+                lo,hi = bet_interval(data[:,j], bounds[j], DELTA/len(edges))
                 lo = gaps[j] + max(fixed[j]-rem[j], cv[j]+lo) - eps[j] - GUARD
                 hi = gaps[j] + min(fixed[j]+rem[j], cv[j]+hi) + eps[j] + GUARD
                 if lo <= hi:
@@ -151,7 +153,7 @@ def shared_evaluation(full, designs, labels, final, seed, g, prequeries=None,
         if not active or not law:
             break
     if chosen is None:
-        remaining = active or list(range(len(RULES)))
+        remaining = active or list(range(len(designs)))
         if allowances is not None:
             chosen = exact_fallback(designs,splits,cache,remaining,g)
         else:

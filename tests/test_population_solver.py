@@ -10,7 +10,7 @@ from scipy.special import expit
 
 class PopulationSolverChecks(unittest.TestCase):
     def test_fit_and_proposal_are_invariant_to_batch_grouping(self):
-        replay = Path(__file__).resolve().parents[1] / 'reproduction' / 'native_image_replay.zip'
+        replay = Path(__file__).resolve().parents[1] / 'reproduction' / 'study_runners.zip'
         with ZipFile(replay) as bundle:
             source, = [name for name in bundle.namelist() if name.endswith('/baselines_independent/run.py')]
             tree = ast.parse(bundle.read(source), filename=source)

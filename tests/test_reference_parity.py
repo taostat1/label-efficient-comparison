@@ -19,7 +19,7 @@ class ReferenceParity(unittest.TestCase):
         cls.addClassCleanup(temp.cleanup)
         original_path = sys.path[:]
         cls.addClassCleanup(lambda: sys.path.__setitem__(slice(None), original_path))
-        with ZipFile(root / 'reproduction' / 'native_image_replay.zip') as replay:
+        with ZipFile(root / 'reproduction' / 'study_runners.zip') as replay:
             scripts = [name for name in replay.namelist() if name.startswith('experiments/') and name.endswith('.py')]
             replay.extractall(temp.name, members=scripts)
             driver, = [name for name in scripts if name.endswith('/run_validation.py')]

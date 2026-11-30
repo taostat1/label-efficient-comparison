@@ -1,4 +1,5 @@
 """Meter empty-cache and prepaid starts on the same public designs and random paths."""
+from whichlabels._study_seed import protocol_rng as _study_rng
 import argparse
 import csv
 import json
@@ -39,17 +40,9 @@ def fixed_starts(plan, pool):
     assert len(splits) == (8 if plan=="matched" else 32)
     assert all(len(tr)==len(te)==128 for tr,te in splits)
     assert all(len(f)==128 for f in finals)
-    audit_source = (SHARED / f"matched_splits/pool_{pool}.csv" if plan=="matched" and pool<6
-                    else SHARED / "label_free_start/image_plan_checks.csv")
-    if pool==101:
-        from compare import audit
-        losses, errors = audit(z, labels, splits)
-        guard = max(errors)
-    else:
-        with audit_source.open(newline="") as f:
-            audit_row = next(r for r in csv.DictReader(f) if int(r["pool"])==pool and r.get("plan",plan)==plan)
-        losses = np.asarray(json.loads(audit_row["losses"]))
-        guard = float(audit_row.get("max_solver_err") or audit_row["solver_error"])
+    from compare import audit
+    losses, errors = audit(z, labels, splits)
+    guard = max(errors)
     all_edges = list(combinations(range(4),2))
     rows = []
     full2 = refit_design(z[:2], labels, splits)
@@ -68,7 +61,7 @@ def fixed_starts(plan, pool):
                 law = np.minimum(1.,np.cumsum(abs(coef)/abs(coef).sum()))
                 law[-1] = 1.
                 for t in range(3):
-                    ix = np.searchsorted(law,np.random.default_rng([path_seed(pool,t),*e]).random(DEFAULT_CHECKS[-1]),side="right")
+                    ix = np.searchsorted(law,_study_rng([path_seed(pool,t),*e]).random(DEFAULT_CHECKS[-1]),side="right")
                     indep[t,e] = np.column_stack((poly["left"][ix],poly["right"][ix],np.sign(coef[ix]))).astype("i4")
                 del poly,coef,law
         for path,final in enumerate(finals):

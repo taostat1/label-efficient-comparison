@@ -12,8 +12,34 @@ from whichlabels import ArrayLabelProvider, LabelCache, compare, prepare_compari
 HERE = Path(__file__).resolve().parent
 RECORDS = HERE.parents[1] / "reproduction" / "records" / "two_rule_intervals.csv"
 ATTRIBUTES = ("building", "sky", "tree", "road", "person", "car")
-ILLUSTRATED_DRAWS = (702, 735, 1672)
-CONSECUTIVE_DRAWS = range(789, 793)
+def select_replay(pairs):
+    """Follow a real person label from its first purchase to two later cache hits."""
+    first = {}
+    starts = {}
+    middle = {}
+    for n, two in enumerate(pairs, 1):
+        pair = tuple(map(int, two))
+        new = [key for key in pair if key not in first]
+        for key in pair:
+            first.setdefault(key, n)
+        if len(new) == 2:
+            for key in pair:
+                if key % len(ATTRIBUTES) == ATTRIBUTES.index("person"):
+                    starts[key] = (n, pair)
+        elif len(new) == 1:
+            old = next(k for k in pair if k not in new)
+            if old in starts:
+                middle.setdefault(old, (n, pair))
+        else:
+            for key in pair:
+                if key not in middle: continue
+                other = next(k for k in pair if k != key)
+                n1,p1=starts[key]; n2,p2=middle[key]
+                if first[other] <= n2+2 or first[other]+2 >= n: continue
+                keys=set(p1+p2+pair)
+                if len({k//6 for k in keys}) <= 4 and len({k%6 for k in keys}) <= 3:
+                    return (n1,n2,n), range(first[other]-1,first[other]+3), key
+    raise ValueError("No three linked purchases with an intervening four-draw window")
 
 
 def extract(features, labels, schedule):
@@ -46,14 +72,16 @@ def extract(features, labels, schedule):
     points = rng.random(result["draws"])
     cdf = prepared.proposal["cdf"]
     terms = np.searchsorted(cdf, points, side="right")
+    pairs = np.column_stack([prepared.polynomial[side][terms] for side in ("left", "right")])
+    illustrated, window, tracked = select_replay(pairs)
     first_draw, draws, consecutive = {}, [], []
     for n, term in enumerate(terms, 1):
         pair = [int(prepared.polynomial[side][term]) for side in ("left", "right")]
         for key in pair:
             first_draw.setdefault(key, n)
-        if n in ILLUSTRATED_DRAWS:
+        if n in illustrated:
             draws.append({"n": n, "pair": pair})
-        if n in CONSECUTIVE_DRAWS:
+        if n in window:
             consecutive.append({
                 "n": n, "pair": pair,
                 "values": [int(y.flat[key]) for key in pair],
@@ -70,7 +98,7 @@ def extract(features, labels, schedule):
     for image in images:
         for col in attrs:
             key = (image - 1) * width + col
-            if first_draw.get(key, result["draws"] + 1) <= ILLUSTRATED_DRAWS[-1]:
+            if first_draw.get(key, result["draws"] + 1) <= illustrated[-1]:
                 visible.append({"key": key, "image": image, "attribute": ATTRIBUTES[col],
                                 "value": int(y[image - 1, col]), "first_draw": first_draw[key]})
     assert [sum(first_draw[key] == d["n"] for key in d["pair"]) for d in draws] == [2, 1, 0]
@@ -93,7 +121,7 @@ def extract(features, labels, schedule):
         "inspections": [{k: row[k] for k in ("draws", "lower", "upper", "labels", "choice")}
                         for row in result["history"]],
         "comparison_labels": result["comparison_labels"], "final_new": result["new_final_training_labels"],
-        "total_labels": result["total_labels"], "pool_labels": int(y.size), "choice": result["choice"],
+        "total_labels": result["total_labels"], "pool_labels": int(y.size), "tracked": tracked, "choice": result["choice"],
     }
 
 

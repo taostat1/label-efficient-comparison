@@ -5,8 +5,10 @@ import math
 from numbers import Real
 import time
 import numpy as np
+from ._batch_buy import Working
+from ._batch_trial import batch_trial
 from ._bounds import paired_preconditioned
-from ._moments import polynomial, query_plan, query_trial, decision
+from ._moments import polynomial, query_plan, decision
 from ._prediction_bound import split_allowances
 from ._active import public_bounds, zero_helper, active_cv
 from .solver import fit, risk
@@ -208,8 +210,9 @@ def compare(prepared, cache, final_indices, *, tolerance=None, relative_drop=Non
                 from ._cache_bounds import approximation_bound
                 return approximation_bound(prepared, cache._values, separate=(error_bound == 'separate'))
 
-            trial = query_trial(poly, prepared.proposal, cache, np.random.default_rng(seed),
-                list(map(int, checks)), tolerance, delta, refine_bound=refine_bound if refine_error else None)
+            working = Working((prepared.a,prepared.b), np.unique(np.concatenate([tr for tr, _ in prepared.splits])), prepared.penalty)
+            trial = batch_trial(poly, prepared.proposal, cache, np.random.default_rng(seed),
+                list(map(int, checks)), tolerance, delta, refine_bound=refine_bound if refine_error else None, working=working)
             eps = trial['epsilon']
             branch = 'selective_moments'
         if trial['choice'] == 'unresolved':

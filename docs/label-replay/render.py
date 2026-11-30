@@ -275,8 +275,8 @@ def interval_scene(data, final, reveal, fonts):
     title = (f"Stop and choose rule {choice}", f"停止查询，选择规则 {choice}") if final else (
         "The choice is still open", "继续查询")
     note = (("The upper endpoint is below the allowed excess loss.", "区间上端已低于允许的额外损失。") if is_a else ("The lower endpoint supports choosing rule B.", "区间下端足以支持选择规则 B。")) if final else (
-        "The interval uses all draws so far and includes the approximation error.",
-        "区间汇总了此前所有抽样，并在两端计入近似误差。")
+        "Unrevealed signs stay in the interval along with approximation error.",
+        "区间同时计入未揭晓符号和近似误差。")
     plate.header(current["draws"], "inspection", title, note)
     left, right = 160, 566
     limit = 1.12*max(data["tolerance"], *(abs(r[k]) for r in rows for k in ("lower","upper")))

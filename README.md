@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Which labels do two training rules need before we can choose between them? Label-Efficient Comparison (LEC) estimates their loss difference by sampling products of binary labels. It buys the missing factors of each product and reuses every answer. It fits the selected rule once the interval, including the approximation error, certifies the requested tolerance.
+Which labels do two training rules need before we can choose between them? Label-Efficient Comparison (LEC) estimates their loss difference by sampling products of binary labels. Within a batch, fitted coefficients from the paid training answers prioritize missing labels. Known answers are reused, and every unresolved product stays in the interval. It fits the selected rule once the interval, including the approximation error, certifies the requested tolerance.
 
 ## Watch LEC choose which labels to buy
 
@@ -11,19 +11,18 @@ Which labels do two training rules need before we can choose between them? Label
   <img src="docs/label-replay/label-purchases.gif" width="960" alt="Three weighted pairs buy two, one and zero new labels. A cumulative interval certifies a rule.">
 </picture>
 
-Follow the person label on image 850 across three draws from one ADE20K comparison. Amber marks a purchase and a teal outline marks a cache hit.
+Follow the person label on image 1301 in an ADE20K comparison. The cache scenes replay completed products in draw order. The final panels show the intervals from the actual batch acquisition order.
 
 <details>
 <summary>Read the replay at your own pace</summary>
 
-| Draw | Labels requested | New purchases |
+| Draw | Label pair | New labels |
 |---:|---|---:|
-| 67 | person on image 850 and sky on image 2850 | 2 |
-| 91 | road on image 144 and person on image 850 | 1 |
-| 1,776–1,779 | Four consecutive draws add four products. | 2, 1, 2, 2 |
-| 5,687 | person on image 850 and road on image 2911 | 0 |
+| 933 | person on image 1301, building on image 3622 | 2 |
+| 1,283 | person on image 39, person on image 1301 | 1 |
+| 2,824 | person on image 1301, car on image 2713 | 0 |
 
-At 4,096 draws the choice was still open. At 8,192 draws the upper endpoint was 0.00367 and LEC selected A at tolerance 0.005. It bought 11,896 labels during comparison and 379 for final training, for a total of 12,275. [Replay data](docs/label-replay/path.json) · [Experiment records](reproduction/records/two_rule_intervals.csv)
+At tolerance 0.0025, the interval [-0.00238, 0.00271] certified B with 76 of 8,192 sampled signs still unknown. The run bought 11,733 labels for comparison and 392 more for final training, totaling 12,125. [Replay data](docs/label-replay/path.json) · [Experiment records](reproduction/records/two_rule_intervals.csv)
 
 </details>
 
@@ -51,7 +50,7 @@ To use the fixed-CV API on your own data, supply two feature arrays shaped `(obj
 ```python
 from whichlabels import LabelCache, compare, prepare_comparison
 
-prepared = prepare_comparison(a, b, plan, penalty=0.5)
+prepared = prepare_comparison(a, b, plan, penalty=1.0)
 cache = LabelCache(a.shape[0], a.shape[1], acquire)
 result = compare(prepared, cache, final_indices, relative_drop=0.005, delta=0.05, seed=42)
 print(result["choice"], result["interval"], result["total_labels"])
@@ -73,4 +72,4 @@ The complete rerun starts by regenerating the feature projections, pools and spl
 
 ## Citation
 
-*Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees*. Manuscript, November 30, 2026.
+*Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees*. Manuscript, December 1, 2026.

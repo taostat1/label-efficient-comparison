@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Replace author placeholders and add the manuscript URL before using this as CITATION.cff."
 title: "Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees"
 type: software
-version: 0.5.0
+version: 0.6.0
 repository-code: "https://github.com/taostat1/label-efficient-comparison"
 authors:
   - family-names: REPLACE_WITH_FAMILY_NAME

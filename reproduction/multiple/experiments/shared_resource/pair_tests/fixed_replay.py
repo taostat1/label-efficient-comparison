@@ -26,6 +26,7 @@ from kpopulation import _decide
 from fixed_clocks import CHECKS, union_terms
 from whichlabels import LabelCache, ArrayLabelProvider
 from whichlabels._intervals import endpoints
+from whichlabels._study_seed import protocol_rng
 from whichlabels._prediction_bound import split_allowances
 from whichlabels.demo import synthetic_problem
 from whichlabels.solver import fit
@@ -161,7 +162,7 @@ def simulation_streams(prep, seed):
     previous = 0
     for end in CHECKS:
         for start in range(previous, end, 16):
-            rng = np.random.default_rng(np.random.SeedSequence([seed, start, 0]))
+            rng = protocol_rng(np.random.SeedSequence([seed, start, 0]))
             clocks = rng.standard_exponential((min(16, end-start), size))
             for e, d in prep.edges.items():
                 idx = np.argmin(clocks[:,positions[e]] * inverse[e], axis=1)

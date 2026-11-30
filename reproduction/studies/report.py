@@ -83,7 +83,11 @@ def make_fig(out,ff):
             fig.append(rf"\fill[{color}] ({left:.6f},{y-.41:.2f}) rectangle ({hi:.6f},{y+.41:.2f});")
             center=(left+hi)/2
             label=f"{hi-left:.1f}"+r"\%"
-            if hi-left<6 and left==0:
+            if hi-left<6 and left==0 and y==0:
+                fig.append(rf"\draw[figink,line width=.35pt] ({center:.4f},{y-.38}) -- ({center:.4f},{y-.69}) -- (-.2,{y-.69}) node[left,inner sep=1pt] {{{label}}};")
+            elif hi-left<6 and color=="figteal" and y==0:
+                fig.append(rf"\draw[figink,line width=.35pt] ({center:.4f},{y-.38}) -- ({center:.4f},{y-.69}) -- (5,{y-.69}) node[right,inner sep=1pt] {{{label}}};")
+            elif hi-left<6 and left==0:
                 fig.append(rf"\draw[figink,line width=.35pt] ({center:.4f},{y-.3}) -- ({center:.4f},{y-.63}) -- ++(1,0) node[right,inner sep=1pt] {{{label}}};")
             elif hi-left<6 and hi==100:
                 fig.append(rf"\draw[figink,line width=.35pt] ({center:.4f},{y}) -- (101,{y}) node[right,inner sep=1pt] {{{label}}};")
@@ -115,12 +119,14 @@ def render(records,out,layout):
         for ds,w in (("ADE20K","projected"),("ADE20K","native"),("GoEmotions","projected")):
             c=at(ff,dataset=ds,representation=w,plan=plan,method="lec")
             eps=[float(r["epsilon0"]) for r in c]; err=max(abs(float(r["reference"])-float(r["approx"])) for r in c)
-            bounds=f"[{min(eps):.6f},{max(eps):.6f}]" if w!="native" else f"[{min(eps)*1e6:.2f},{max(eps)*1e6:.2f}]"+r"\times 10^{-6}"
+            from math import floor,log10
+            power=floor(log10(max(eps)))
+            bounds=f"[{min(eps)/10**power:.2f},{max(eps)/10**power:.2f}]"+r"\times 10^{"+str(power)+"}"
             d.append(tableline("Repeated" if plan=="repeated" else "Full coverage",[ds+(", "+w if ds=="ADE20K" else ""),"$"+bounds+"$","$"+tex_sci(err)+"$"]))
     make("combined_diagnostic_results",d)
     # Config names, training sizes, penalties, interpolation and tolerances are fixed by the protocol.
-    configs=[("Pooling",64,2,1),("Nearby pooling",64,2,.1),("Pooling",64,.5,1),("Nearby pooling",64,.125,.1),
-             ("Attention heads",128,2,1),("Attention heads",128,.5,1),("Nearby heads",128,.125,.05),("Encoders",128,.5,1)]
+    configs=[("Pooling",64,1,1),("Nearby pooling",64,1,.1),("Pooling",64,1,1),("Nearby pooling",64,1,.1),
+             ("Attention heads",128,1,1),("Attention heads",128,1,1),("Nearby heads",128,1,.05),("Encoders",128,1,1)]
     cc=[]
     for n,setting in zip(CASES,configs):
         [r]=at(audit,plan=n,representation="projected")

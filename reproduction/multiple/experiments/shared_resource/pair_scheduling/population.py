@@ -18,7 +18,8 @@ from population_replay import (QUERY_ALPHA, G_VALUES, LAM, LOOKS, N,
                                data, pair_matrices, prepare_population, prepare_bank,
                                _substitution, _draw_edge, fit, LabelCache, ArrayLabelProvider,
                                refit_all)
-from kpopulation import GUARD, bet_interval
+from kpopulation import GUARD, bet_interval, FRACTIONS
+from whichlabels._batch_buy import Working,bet_reveal,Terms
 from fixed_replay import read_csv, write_csv
 from policies import MODES, Policy
 
@@ -38,6 +39,7 @@ def run(bank, y, g, grid, mode, complete, *, prepaid=(), prepaid_keys=(), indepe
         cache.query_objects(np.asarray(prepaid),"initial purchases")
     if len(prepaid_keys):
         cache.query_keys(np.asarray(prepaid_keys),"initial purchases")
+    working=Working(prep.designs,prep.train,prep.penalty)
     common = np.random.default_rng([seed,53])
     edge_rng = {e:np.random.default_rng([seed,47,*e]) for e in edges}
     prior = {e:(-prep.ranges[e],prep.ranges[e]) for e in edges}
@@ -61,15 +63,29 @@ def run(bank, y, g, grid, mode, complete, *, prepaid=(), prepaid_keys=(), indepe
         batches += 1
         # Edges and cached substitution values are fixed before the next block.
         entry = cache._values.copy()
+        requests={e:[] for e in ask.pairs}
         for start in range(previous,end,64):
             s = slice(start,min(end,start+64))
             mapping = _substitution(bank.keys[s],entry)
             clocks = None if independent else common.exponential(size=(s.stop-s.start,mapping[2]-1))
             for e in ask.pairs:
-                obs,norm = _draw_edge(e,bank,s,mapping,clocks,cache,edge_rng[e])
+                obs,norm = _draw_edge(e,bank,s,mapping,clocks,cache,edge_rng[e],deferred=True)
                 assert norm.max()<=prep.ranges[e]+GUARD
-                trace[e].append(obs)
+                requests[e].append(obs)
                 counts[e] += len(obs)
+        jobs={}
+        for e,parts in requests.items():
+            c,w,l,r=np.concatenate(parts).T
+            jobs[e]=Terms(l,r,w,c)
+        hist={e:np.concatenate(trace[e]) if trace[e] else np.empty(0) for e in jobs}
+        early,raw,completed,unknown,outer=bet_reveal(jobs,hist,prep.ranges,prep.eps+GUARD,prior,upper,
+                 policy.alpha2,cache,working,policy.active,g,FRACTIONS)
+        if early is not None:
+            choice=early;branch="queries";previous=end
+            break
+        for e in jobs:
+            assert unknown==0
+            trace[e].append(completed[e][0][len(hist[e]):])
         for i,j in ask.pairs:
             e = i,j
             z = np.concatenate(trace[e])

@@ -42,6 +42,9 @@ def main():
     env=dict(os.environ,LOGISTIC_DATA_ROOT=str(shared),LEC_SHARED=str(shared),
              PYTHONPATH=os.pathsep.join([str(sysroot),str(sysroot/"whichlabels"),os.environ.get("PYTHONPATH","")]),
              OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",OMP_NUM_THREADS="1")
+    batch=shared/"batch_acquisition"
+    (root/"results").mkdir(exist_ok=True)
+    env["PYTHONPATH"]=os.pathsep.join((str(batch),env["PYTHONPATH"]))
     def call(script,*argv,torch=False):
         command=[args.torch_python if torch else sys.executable,str(script),*map(str,argv)]
         if torch and Path(args.torch_python).resolve()!=Path(sys.executable).resolve():
@@ -60,43 +63,48 @@ def main():
     if active("designs"):
         call(HERE/"prepare_designs.py","--source",args.source.resolve(),"--output",shared,torch=True)
     if active("simulation"):
-        call(HERE/"simulation.py","--output",root/"results/simulation","--workers",args.workers)
-        call(root/"extra_sim.py")
-        call(PUBLIC/"verify_simulation.py","--rerun")
+        call(HERE/"simulation.py","--output",root/"results/sim","--workers",args.workers)
+        call(batch/"multi_batch.py","sim")
+        call(batch/"extra_controls.py","simulation")
+        call(shared/"lec_start_conditions_1129/simulation_check.py")
     if active("fixed"):
-        for item in (matched,native):
-            call(item/"fixed_lec/replay.py","--workers",args.workers)
-            call(item/"fixed_external/run.py","--workers",args.workers)
-        for method in ("fixed_lec","fixed_external"):
-            call(root/"text_widths.py",narrow.name,method,args.workers)
-        omitted=shared/"one_omitted/fixed_lec"
-        for pool in range(20): call(omitted/"replay.py","--single","repeated","text",pool)
+        for domain in ("text","image","native"):
+            for plan in ("coverage","repeated"):
+                call(batch/"fixed_real.py",domain,plan)
+        for item in (matched,native):call(item/"fixed_external/run.py","--workers",args.workers)
+        call(root/"text_widths.py",narrow.name,"fixed_external",args.workers)
+        for plan in ("coverage","repeated"):call(root/"width-study/fixed_real.py","text",plan)
+        for domain in ("text","image"):call(batch/"paid_pilot.py",domain)
     if active("population"):
-        for family,cases in [(matched,list(range(8))),(narrow,list(range(4))),(shared/"one_omitted",[3])]:
+        for family,cases in [(matched,list(range(8))),(narrow,list(range(4)))]:
             call(family/"pop_lec/drivers.py","cap",*cases)
             call(family/"pop_lec/trace.py",*cases)
-            call(family/"pop_external/run.py","--audit","--workers",args.workers,"--cases",*cases,
-                 "--groups",*(range(6,18) if family.name!="one_omitted" else [6]))
+            call(family/"pop_external/run.py","--audit","--workers",args.workers,"--cases",*cases,"--groups",*range(6,18))
             call(family/"pop_lec/reduce.py",*cases)
+            folder=batch if family==matched else root/"width-study"
+            call(folder/"population_real.py",*cases)
         call(native/"population/public.py")
         call(native/"population/blocks.py","--batch",8,torch=True)
         call(native/"population/trace.py")
-        call(native/"population/summarize.py")
         call(native/"pop_external/run.py","--audit","--groups",*range(6,18),torch=True)
+        call(batch/"population_real.py",8)
         call(shared/"logistic_population_interval_control_20261118/run.py","--workers",args.workers)
     if active("multiple"):
         call(shared/"lec_k_population/experiment.py","audit","--workers",args.workers)
         call(root/"multi_text.py")
-        for plan in ("matched","long"): call(root/"multi_image.py",plan,*range(6),101)
+        call(batch/"multi_batch.py","pop")
+        for plan in ("matched","long"):
+            call(batch/"multi_external.py",plan)
+            call(batch/"multi_batch.py",plan)
+        call(batch/"extra_controls.py","prepayment")
     if active("certificates"):
         call(HERE/"text_certificates.py","--root",root)
         call(HERE/"text_certificates.py","--root",root,"--verify")
         for filename in ("check_norm_bound.py","audit_bound.py","audit_grid.py"):
             call(root/"checks"/filename)
     if active("report"):
-        output=root/"results/summary"
-        call(HERE/"collect.py","--root",root,"--output",output)
-        call(HERE/"collect_multi.py","--root",root,"--output",output)
-        call(HERE/"report.py","--records",output,"--output",root/"tables")
+        output=root/"results/records"
+        call(HERE/"collect_batch.py","--root",root,"--output",output)
+        call(HERE/"report.py","--records",output/"ledgers","--output",root/"tables")
 
 if __name__=="__main__": main()

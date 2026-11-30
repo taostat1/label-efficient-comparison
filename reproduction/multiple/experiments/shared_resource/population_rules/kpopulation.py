@@ -137,7 +137,7 @@ def _substitution(keys, values):
     return dest+np.arange(b)[:,None]*outputs, sign, outputs
 
 
-def _draw_edge(edge, bank, s, mapping, clocks, cache, rng):
+def _draw_edge(edge, bank, s, mapping, clocks, cache, rng, deferred=False):
     i,j=edge
     keys=bank.keys[s]
     b,D=keys.shape
@@ -154,6 +154,14 @@ def _draw_edge(edge, bank, s, mapping, clocks, cache, rng):
         clocks=rng.exponential(size=a.shape)
     race=np.divide(clocks,a,out=np.full_like(a,np.inf),where=a>0)
     k=race.argmin(axis=1)
+    if deferred:
+        left=np.full(b,-1,dtype=int);right=left.copy()
+        single=np.flatnonzero((mass>0)&(k<D));pair=np.flatnonzero((mass>0)&(k>=D))
+        cols=np.triu_indices(D,1)
+        left[single]=keys[single,k[single]]
+        left[pair]=keys[pair,cols[0][k[pair]-D]]
+        right[pair]=keys[pair,cols[1][k[pair]-D]]
+        return np.column_stack((c,mass*np.sign(w[np.arange(b),k]),left,right)),np.abs(c)+mass
     prod=np.ones(b)
     active=mass>0
     l,r=np.triu_indices(D,1)

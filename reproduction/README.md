@@ -11,9 +11,7 @@ Run all commands from the repository root. The audits and table generation use t
 
 ## README animation
 
-The [animation data](../docs/label-replay/path.json) come from the first projected ADE20K pool and its first full-coverage query path at $g=0.005$. The first scene magnifies five adjacent intervals from the actual sampling distribution. Their widths preserve the probability ratios, and the marker is the seeded random draw. The cache scenes follow three selected term draws in order. They attribute each distinct label to its first request within the batch.
-
-The [extractor](../docs/label-replay/extract.py) accepts `--features`, `--labels` and `--schedule` for the prepared `features_public.npz`, `labels_oracle.npz` and `schedule_image_00.npz` of that coverage run. It reruns the installed fixed-CV algorithm and checks the final interval and total purchases against the [path record](records/two_rule_intervals.csv).
+The [animation](../docs/label-replay/path.json) illustrates weighted product sampling on a recorded projected ADE20K comparison at ridge 1. The cache panels replay a completed prefix in draw order. The inspection panels use the actual purchase counts, including the partial final batch. The [extractor](../docs/label-replay/extract.py) checks the stopping interval and total against the [path ledger](records/two_rule_intervals.csv).
 
 To render the animation from the included data, run `python docs/label-replay/render.py --lang en`. The GIFs use Pillow and the Windows system fonts Segoe UI and Microsoft YaHei UI. For Chinese use `--lang zh`. The renderer looks in the Windows Fonts directory by default. On another system, point `--font-dir` to a directory containing the corresponding font files.
 
@@ -31,7 +29,7 @@ The two real-data tasks use six attributes per ADE20K image and eight per GoEmot
 
 ## Regenerate the designs and rerun the experiments
 
-One master seed, 42, drives the public designs, projections, simulated responses, comparison paths and independent risk audits. Each pool and role has its own reproducible random stream. Matched methods share their designated pools, final sets and random draws. The [80 fixed split plans](records/designs.zip) contain the object indices, training and validation indices, and final samples. All reported numerical tables use the [same path ledgers](records/ledgers).
+One master seed, 42, drives the public designs, projections, simulated responses, comparison paths and independent risk audits. Each pool and role has its own reproducible random stream. Matched methods share their designated pools, final sets and random draws. The [80 fixed split plans](records/designs.zip) contain the object indices, training and validation indices, and final samples. The [path ledgers](records/ledgers) also include the number of unresolved products at stopping, the complete-batch controls and the paid nonzero-anchor study.
 
 To start with the official data, extract the ADEChallengeData2016 archive and the GoEmotions TSV files. The extraction command downloads the pinned encoder weights. It preserves the documented image order and applies the binary attribute definitions to the original annotations. Install PyTorch, transformers, huggingface-hub, Pillow and the research dependencies in the environment used for extraction. Native-width population refits use CUDA. [Pinned sources](records/encoder_revisions.json) · [Input and design checksums](records/feature_files.json)
 
@@ -44,7 +42,7 @@ If you already have the frozen pooled embeddings, the attention-head arrays and 
 
 To run a single part, replace `all` with `designs`, `simulation`, `fixed`, `population`, `multiple`, `certificates` or `report`. Real-data stages require the generated designs. The interval control uses the newly fitted population comparators. The final report reads the completed study stages. The [computation sources](study_runners.zip) include the individual study kernels.
 
-The [text certificates](records/text_certificates.zip) contain integer dual weights and label-change patterns for each GoEmotions pool. To audit them independently, extract the archive into `build/experiment/results/text_certificates` after generating the designs and run `python reproduction/studies/text_certificates.py --root build/experiment --verify`. The audit refits all comparisons with positive dual weight and checks every constraint in integer arithmetic.
+The weak-penalty lower-bound example uses a prespecified ridge of 0.125. The [text certificates](records/text_certificates.zip) contain integer dual weights and label-change patterns for each GoEmotions pool. To audit them independently, extract the archive into `build/experiment/results/text_certificates` after generating the designs and run `python reproduction/studies/text_certificates.py --root build/experiment --verify`. The audit refits all comparisons with positive dual weight and checks every constraint in integer arithmetic.
 
 ## Multiple rules
 

@@ -2,6 +2,8 @@
 
 Algorithm 2 compares two training rules by expected test loss over random training sets of a prescribed size. The [reproduction guide](../reproduction/README.md#fixed-cross-validation-and-population-risk) links the two-rule implementation, native-image replay and independent audit estimates. The installable [fixed-plan API](ALGORITHM.md) implements Algorithm 1.
 
+At batch entry the cache and the sampling law are fixed. A working fit ranks the missing answers. Evaluate the increasing betting factors at each block’s smallest possible contribution and the decreasing factors at its largest. A surviving endpoint certifies the same choice for every completion. For several rules, the survivor set and scheduled pairs stay fixed throughout this test.
+
 ## Target and initialization
 
 For training law P, test law Q, and training size n,

@@ -1,27 +1,29 @@
-# Coverage, choices and label cost
+# Experimental results
 
-For fixed CV, the reference is the exact loss difference on the specified splits. For population risk, it is the estimate from an independent audit using 2,048 paired refits. A rule qualifies when its loss is within the specified tolerance of the best rule. The columns distinguish interval coverage from the quality of the decision. [Path audit](../reproduction/audit.py)
+All main real-data settings use a ridge coefficient of 1 on the mean logistic loss. Bills count distinct labels, including final training.
 
-| Experiment | Final intervals containing the reference | Choices within tolerance |
+| Study | Reference inside the final interval | Selection within tolerance |
 |---|---:|---:|
-| Two rules, fixed CV | 836/840 | 840/840 |
-| Two rules, population risk | 108/108 | 108/108 |
+| Two rules, fixed CV | 840/840 exact CV gaps | 840/840 |
+| Two rules, population risk | 108/108 independent audit means | 108/108 |
 | Four image rules, fixed CV | — | 72/72 |
 | Three text rules, population risk | — | 24/24 |
 
-Across the two fixed split plans, including the final fit, LEC used 31.7%–94.5% fewer image labels and 97.1%–97.3% fewer text labels on average than full annotation. Both image rules qualified in every pool at each reported tolerance. Only text rule B qualified in every pool. Full annotation costs 24,576 labels for six image attributes and 32,768 for eight text attributes. [Fixed-plan ledgers](../reproduction/records/ledgers/fixed.csv)
+Relative to full annotation, LEC used 72.2%–96.0% fewer image labels and 98.1% fewer text labels across the two fixed CV plans. Both rules qualified throughout these two-rule fixed-plan comparisons. The full pools contain 24,576 image labels or 32,768 text labels. [Two-rule records](../reproduction/records/two_rule_intervals.csv)
 
 ## Several training rules
 
-Savings below compare mean distinct purchases, including final training, with the cheapest external comparator for the same paths. A negative percentage means that comparator bought fewer labels.
+Savings compare against the least costly external comparator for the matched paths.
 
-| Design | Tolerance | LEC purchases | Cheapest comparator | Comparator purchases | LEC saving |
+| Design | Tolerance | LEC | Comparator | Comparator labels | Saving |
 |---|---:|---:|---|---:|---:|
-| ADE20K 8 splits | 0.0025 | 6,262.4 | Shared-validation refit | 6,241.3 | -0.3% |
-| ADE20K 8 splits | 0.005 | 4,504.4 | Shared-validation refit | 6,241.3 | 27.8% |
-| ADE20K 32 splits | 0.0025 | 7,901.6 | Active CV | 15,952.3 | 50.5% |
-| ADE20K 32 splits | 0.005 | 4,965.9 | Active CV | 15,952.3 | 68.9% |
-| GoEmotions risk | 0.005 | 667.7 | Completion certificate | 29,300.0 | 97.7% |
-| GoEmotions risk | 0.02 | 667.7 | Completion certificate | 21,270.8 | 96.9% |
+| ADE20K 8 splits | 0.0025 | 4,356.9 | Shared-validation refit | 6,240.6 | 30.2% |
+| ADE20K 8 splits | 0.005 | 2,694.2 | Active CV | 6,119.3 | 56.0% |
+| ADE20K 32 splits | 0.0025 | 6,786.2 | Active CV | 15,952.3 | 57.5% |
+| ADE20K 32 splits | 0.005 | 3,389.7 | Active CV | 15,952.3 | 78.8% |
+| GoEmotions risk | 0.005 | 659.2 | Completion certificate | 29,300.0 | 97.8% |
+| GoEmotions risk | 0.02 | 633.3 | Completion certificate | 29,299.6 | 97.8% |
 
-Each ADE20K split uses 128 training and 128 validation images. The shorter plan uses the first eight of the 32 splits and the same 128 final training images. [Choices](../reproduction/records/multi_rule_choices.csv) · [Matched costs](../reproduction/records/multi_rule_costs.csv)
+## Independent starting estimate
+
+In a matched complete-batch control at tolerance 0.005, 32 independently labeled objects supplied a nonzero Newton expansion point. Mean bills at zero and at the paid anchor were 2,730 and 2,782 on ADE20K, and 762 and 1,018 on GoEmotions. Each arm made 60 acceptable selections per dataset. [Pilot records](../reproduction/records/ledgers/paid_anchor.csv)

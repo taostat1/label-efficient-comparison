@@ -47,7 +47,7 @@ def extract(features, labels, schedule):
         record, = (r for r in csv.DictReader(handle)
                    if r["dataset"] == "ADE20K" and r["representation"] == "projected"
                    and r["target"] == "fixed" and r["plan"] == "coverage"
-                   and r["pool"] == r["path"] == "0" and float(r["g"]) == 0.005)
+                   and r["pool"] == "4" and r["path"] == "0" and float(r["g"]) == 0.0025)
     with np.load(schedule) as design:
         ids, train, test, final = (design[k] for k in ("pool_ids", "train", "test", "final"))
     with np.load(features) as public, np.load(labels) as oracle:
@@ -58,7 +58,7 @@ def extract(features, labels, schedule):
         z /= np.maximum(1, np.linalg.norm(z, axis=-1, keepdims=True))
 
     seed, tolerance = int(record["seed"]), float(record["g"])
-    prepared = prepare_comparison(a, b, list(zip(train, test)), penalty=0.5)
+    prepared = prepare_comparison(a, b, list(zip(train, test)), penalty=1.0)
     cache = LabelCache(*y.shape, ArrayLabelProvider(y))
     result = compare(prepared, cache, final[0], tolerance=tolerance, delta=0.05,
                      inspections=[128 * 2**j for j in range(9)], seed=seed)
@@ -73,6 +73,8 @@ def extract(features, labels, schedule):
     cdf = prepared.proposal["cdf"]
     terms = np.searchsorted(cdf, points, side="right")
     pairs = np.column_stack([prepared.polynomial[side][terms] for side in ("left", "right")])
+    complete_count = max(row["draws"] for row in result["history"] if row["unrevealed_draws"] == 0)
+    terms, pairs = terms[:complete_count], pairs[:complete_count]
     illustrated, window, tracked = select_replay(pairs)
     first_draw, draws, consecutive = {}, [], []
     for n, term in enumerate(terms, 1):
@@ -88,7 +90,7 @@ def extract(features, labels, schedule):
                 "first_draws": [first_draw[key] for key in pair],
                 "total_labels": len(first_draw),
             })
-    assert len(first_draw) == result["comparison_labels"]
+    assert len(first_draw) == next(row["labels"] for row in result["history"] if row["draws"]==complete_count)
 
     # Include the small window of the cache actually drawn in the animation.
     width = len(ATTRIBUTES)
@@ -112,13 +114,14 @@ def extract(features, labels, schedule):
     assert len(edges) == 6 and edges[2] <= point < edges[3]
     return {
         "dataset": "ADE20K", "representation": "projected", "plan": "full validation coverage",
-        "pool": 0, "path": 0, "seed": seed, "tolerance": tolerance,
+        "presentation": "Cache panels replay completed products in draw order. Inspection panels use actual batch purchases.",
+        "penalty": 1.0, "pool": 4, "path": 0, "seed": seed, "tolerance": tolerance,
         "image_indexing": "One-based positions in the sampled pool",
         "images": images, "attributes": [ATTRIBUTES[c] for c in attrs],
         "labels": visible, "draws": draws,
         "coordinate_attributes": ATTRIBUTES, "consecutive_draws": consecutive,
         "weighted_draw": {"edges": edges.tolist(), "point": float(point), "selected": 2},
-        "inspections": [{k: row[k] for k in ("draws", "lower", "upper", "labels", "choice")}
+        "inspections": [{k: row[k] for k in ("draws", "lower", "upper", "labels", "choice", "unrevealed_draws")}
                         for row in result["history"]],
         "comparison_labels": result["comparison_labels"], "final_new": result["new_final_training_labels"],
         "total_labels": result["total_labels"], "pool_labels": int(y.size), "tracked": tracked, "choice": result["choice"],

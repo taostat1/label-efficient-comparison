@@ -6,6 +6,14 @@ This guide describes Algorithm 1 of **Label-Efficient Comparison of Shared Logis
 
 Model comparison needs a reliable estimate of the performance difference. With public features fixed, one Newton update from zero makes the approximate coefficients weighted sums of training labels coded as `-1` or `1`. A quadratic loss expansion then expresses the approximate score difference through label products with known weights. LEC estimates this sum by querying selected products, with at most two labels per draw. It adds a feature-based approximation bound to the sampling interval and stops when that interval supports a choice about the exact CV scores.
 
+LEC presamples a batch at the registered probabilities. Purchased training answers refit a working coefficient for each rule and order the remaining acquisitions. If k positive signs are known and d draws are unresolved, the complete count lies between k and k+d. LEC uses the lower binomial limit at k and the upper limit at k+d, then adds the approximation allowance. A choice valid for all completions ends the batch immediately.
+
+At planned inspection $N$ the two-rule half-width is at most
+
+$$\varepsilon_N+S_1\left\{\sqrt{2\log(2J/\delta)/N}+d/N\right\}.$$
+
+Here $S_1$ is the sum of absolute term coefficients and $d$ counts unresolved draws with multiplicity. At $d=0$ this gives the complete-batch width bound. Within-batch checks use the planned inspection's error budget. Section 4.5 gives the corresponding result for several rules.
+
 ## Statistical target
 
 There are `m` objects and `r` binary attributes per object. Candidate `j` uses a public feature row `z_j(i,a)` of length `d_j` for each object and attribute. Its coefficient vector is shared across attributes. The two candidates may use different feature widths. Each row has norm at most one. All coefficients receive an L2 penalty `lambda > 0`. Cross-validation (CV) refers to the prescribed training/evaluation splits below.

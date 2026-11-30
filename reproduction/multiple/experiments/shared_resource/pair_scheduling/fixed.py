@@ -21,6 +21,7 @@ from fixed_replay import (ROOT, DEFAULT_CHECKS, ArrayLabelProvider, LabelCache,
                           read_pool, split_allowances, synthetic_problem, write_csv)
 from simulation import LOOKS, MIXTURES, SETTINGS, prepare_many
 from policies import MODES, Policy
+from whichlabels._batch_buy import Working,cp_reveal
 
 
 def replay(params, streams, designs, y, splits, final, checks, penalty, g, mode, refinements,
@@ -37,6 +38,7 @@ def replay(params, streams, designs, y, splits, final, checks, penalty, g, mode,
     for (i,j),(c,s,h,v) in params.items():
         upper[i,j],upper[j,i] = c+s+h+v, -c+s+h+v
         guess[i,j],guess[j,i] = c,-c
+    working=Working(designs,np.unique(np.concatenate([t for t,v in splits])),penalty)
     policy = Policy(mode, upper, g, .05)
     # Keep the full error-spending grid when an earlier public draw cap suffices.
     cap = checks[-1]
@@ -68,14 +70,15 @@ def replay(params, streams, designs, y, splits, final, checks, penalty, g, mode,
         lost_before_next += lost
         branch = "queries"
         batches += 1
+        ends={e:checks[looks[e]] for e in instruction.pairs}
+        requests={e:streams[e][counts[e]:ends[e]] for e in instruction.pairs}
+        early,raw,observed,unknown,outer=cp_reveal(requests,params,upper,eps,plus,ends,
+            policy.alpha2/len(checks),cache,working,policy.active,g)
         for e in instruction.pairs:
-            end = checks[looks[e]]
-            l,r,sign = streams[e][counts[e]:end].T
-            x = 2*cache.query_keys(l,"products")-1
-            z = 2*cache.query_keys(r,"products")-1
-            plus[e] += np.count_nonzero(sign*x*z>0)
-            looks[e] += 1
-            counts[e] = end
+            plus[e]=observed[e];looks[e]+=1;counts[e]=ends[e]
+        if early is not None:
+            choice=early
+            break
         for i,j in instruction.pairs:
             e = i,j
             c,s,_,guard = params[e]

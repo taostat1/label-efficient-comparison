@@ -1,4 +1,4 @@
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Label-Efficient Comparison (LEC) for a Fixed CV Plan}\label{alg:full}
 \small
 \renewcommand{\algorithmicrequire}{\textbf{Input:}}
@@ -18,12 +18,12 @@ Excess-loss tolerance $g$, error probability $\delta$, and cumulative draw count
 \Statex\textbf{Stage 2: Sequential label queries}
 \For{each inspection $N=N_1,\ldots,N_J$ with previous count $N^-$, initially zero}
   \State \textbf{Sample:} Draw independent product indices with probabilities $p_k=|a_k|/S_1$ through draw $N$.
-  \State \textbf{Query:} Buy missing labels, store their signs in $\mathcal C_N$, and carry forward $\varepsilon_N\gets\varepsilon_{N^-}$.
-  \State \textbf{Count:} Let $C_N$ count the positive weighted products $a_k\psi_k$ among all $N$ draws.
-  \State \textbf{Estimate:} Compute the Clopper--Pearson limits $[\ell_N,u_N]\gets\operatorname{CP}(C_N,N;\delta/J)$.
-  \State \textbf{Refine:} If only $\varepsilon_N$ prevents a choice, set $\varepsilon_N\gets\min\{\varepsilon_{N^-},\,B^{-1}\sum_b B_b(\mathcal C_N)\}$.
-  \State \textbf{Widen:} Set $I_N\gets[c_0+S_1(2\ell_N-1)-\varepsilon_N,\ c_0+S_1(2u_N-1)+\varepsilon_N]$.
-  \State \textbf{Stop:} If $I_N$ supports a rule, break.
+  \State \textbf{Rank:} Use working fits from the entry cache to order purchases. Set $\varepsilon_N\gets\varepsilon_{N^-}$.
+  \State \textbf{Reveal:} Cache missing answers in this order. Let $k$ count known positives and $d$ unresolved draws.
+  \State \textbf{Enclose:} After each group of purchases use $[\ell_N(k),u_N(k+d)]$ at level $1-\delta/J$.
+  \State \textbf{Refine:} If $d=0$ and only $\varepsilon_N$ prevents a choice, set $\varepsilon_N\gets\min\{\varepsilon_{N^-},\,B^{-1}\sum_b B_b(\mathcal C_N)\}$.
+  \State \textbf{Widen:} Form $I_N$ from these limits and $\varepsilon_N$ by \eqref{eq:interval}.
+  \State \textbf{Stop:} If $I_N$ supports a rule, stop buying. Otherwise continue until the batch is complete.
 \EndFor
 \Statex\textbf{Stage 3: Selection and final training}
 \State \textbf{Complete:} If undecided, obtain $I$ from exact CV with label reuse and numerical radius $\le g$.

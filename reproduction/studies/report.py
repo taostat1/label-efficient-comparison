@@ -147,6 +147,25 @@ def render(records,out,layout):
             cells.append(f'{mean(int(x["labels"]) for x in group)/1000:.1f}')
         e.append(tableline(title,cells))
     make("population_interval_control_table",e)
+    pilot_records = rows(records, "paid_anchor")
+    pilot_rows = []
+    for domain, name in (("text", "GoEmotions"), ("image", "ADE20K")):
+        zero = at(pilot_records, domain=domain, mode="zero")
+        paid = at(pilot_records, domain=domain, mode="pilot")
+        zero_paths = {(r["pool"], r["path"]) for r in zero}
+        paid_paths = {(r["pool"], r["path"]) for r in paid}
+        if len(zero) != 60 or len(paid) != 60 or len(zero_paths & paid_paths) != 60:
+            raise ValueError(f"Expected 60 matched pilot comparisons for {name}")
+        [pilot_cost] = {r["pilot"] for r in paid}
+        cells = [
+            pilot_cost,
+            f'{mean(float(r["coefnorm"]) for r in paid):.3f}',
+            f'{mean(int(r["total"]) for r in zero):,.0f}',
+            f'{mean(int(r["total"]) for r in paid):,.0f}',
+            f'{sum(int(r["accepted"]) for r in paid)}/{len(paid)}',
+        ]
+        pilot_rows.append(tableline(name, cells))
+    make("paid_anchor_table", pilot_rows)
     multi=rows(records,"multirule")
     names=("refit","active_cv","at","ams","certificate","shared_refit","lec","whole","frozen","all_pairs","independent")
     for name,cases in (("multiple_real_table",[("long",.0025),("long",.005),("text",.005),("text",.02)]),

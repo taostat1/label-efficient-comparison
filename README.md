@@ -11,7 +11,7 @@ Which labels do two training rules need before we can choose between them? Label
   <img src="docs/label-replay/label-purchases.gif" width="960" alt="Three weighted pairs buy two, one and zero new labels. A cumulative interval certifies a rule.">
 </picture>
 
-Follow the person label on image 1301 in an ADE20K comparison. The cache scenes replay completed products in draw order. The final panels show the intervals from the actual batch acquisition order.
+Follow the person label on image 1301 in an ADE20K comparison. The cache scenes replay completed products in draw order. The last two inspections follow the actual purchase order and show why LEC stopped with some signs still unknown.
 
 <details>
 <summary>Read the replay at your own pace</summary>
@@ -22,7 +22,7 @@ Follow the person label on image 1301 in an ADE20K comparison. The cache scenes 
 | 1,283 | person on image 39, person on image 1301 | 1 |
 | 2,824 | person on image 1301, car on image 2713 | 0 |
 
-At tolerance 0.0025, the interval [-0.00238, 0.00271] certified B with 76 of 8,192 sampled signs still unknown. The run bought 11,733 labels for comparison and 392 more for final training, totaling 12,125. [Replay data](docs/label-replay/path.json) · [Experiment records](reproduction/records/two_rule_intervals.csv)
+With 76 of 8,192 sampled signs still unknown, the interval for the loss of A minus the loss of B was [−0.00238, 0.00271]. Its lower endpoint exceeded −0.0025, so B was within tolerance. The run bought 11,733 labels for comparison and 392 more for final training, totaling 12,125. [Replay data](docs/label-replay/path.json) · [Experiment records](reproduction/records/two_rule_intervals.csv)
 
 </details>
 
@@ -31,7 +31,7 @@ At tolerance 0.0025, the interval [-0.00238, 0.00271] certified B with 76 of 8,1
 | Algorithm | Quantity compared | Implementation |
 |---|---|---|
 | 1 · Fixed cross-validation | Loss on the same prespecified splits. If the query budget ends before a choice, complete exact CV through the label cache. | [Python API](src/whichlabels/api.py) · [Algorithm guide](docs/ALGORITHM.md) |
-| 2 · Population risk | Expected test loss over fresh training samples of a fixed size. A betting interval accumulates evidence across samples. | [Population protocol](docs/POPULATION.md) · [Interval code](reproduction/population/intervals.py) |
+| 2 · Population risk | Expected test loss over fresh training samples of a fixed size. A betting interval accounts for unresolved signs in each block. | [Population protocol](docs/POPULATION.md) · [Batch interval code](src/whichlabels/_batch_buy.py) · [Study runner](reproduction/studies/run.py) |
 | 3 · Several training rules | Choose one of `K > 2` rules within tolerance of the best, using either loss target. Pair comparisons share a label cache. | [Pair scheduler](reproduction/multiple/experiments/shared_resource/pair_scheduling/policies.py) · [Experiment entry points](reproduction/README.md#multiple-rules) |
 
 ## Try a comparison

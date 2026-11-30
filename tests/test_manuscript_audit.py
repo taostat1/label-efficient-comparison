@@ -5,6 +5,7 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "reproduction" / "audit.py"
@@ -44,3 +45,20 @@ class ManuscriptAuditTest(unittest.TestCase):
         bought = {item["key"]: item["first_draw"] for item in replay["labels"]}
         self.assertEqual([sum(bought[k] == draw["n"] for k in draw["pair"]) for draw in replay["draws"]],
                          [2, 1, 0])
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is needed to load the replay renderer")
+    def test_replay_displays_the_signed_decision_threshold(self):
+        directory = SCRIPT.parents[1] / "docs/label-replay"
+        replay = json.loads((directory / "path.json").read_text(encoding="utf-8"))
+        spec = importlib.util.spec_from_file_location("replay_renderer", directory / "render.py")
+        renderer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renderer)
+        for choice, tolerance in (("B", replay["tolerance"]), ("A", 0.00375)):
+            with self.subTest(choice=choice), patch.object(renderer, "Plate") as canvas:
+                renderer.interval_scene(dict(replay, choice=choice, tolerance=tolerance), True, 1, Mock(lang="en"))
+                labels = [call.args[2] for call in canvas.return_value.text.call_args_list]
+                self.assertIn(f"+{tolerance}", labels)
+                self.assertIn(f"−{tolerance}", labels)
+                signed = ("+" if choice == "A" else "−") + str(tolerance)
+                self.assertEqual(labels.count(signed), 2)  # Axis tick and decision readout.
+                self.assertIn(f"Decision threshold for {choice}", labels)

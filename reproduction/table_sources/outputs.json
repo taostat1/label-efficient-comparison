@@ -2,14 +2,15 @@
   "combined_coverage_comparison.tex": "dac945c15819544c8751ee74e9cd120e2ff545b3d26187657177860e6764f1f2",
   "combined_diagnostic_results.tex": "4c5c15fad446ba820ab23e2a0c1a4bfcc2fbd4febc4c1cc77cddf0c7148688ff",
   "combined_fixed_comparison.tex": "ed2fb0406ae7166b23653169433a3539b6862fd5951f96d54b5257a020c42d64",
-  "combined_population_comparison.tex": "eda7245bbbbc718e8a7e899c407a511aac9aa6c057aae452af460d8512e38d03",
+  "combined_population_comparison.tex": "036f54a44bdc8eb357d9db7b066778ab95e020476438d554e9ab668806118a0f",
   "config_table.tex": "2d0273059edebe2cfead52659e26b0d46bce70068fc6d41ba2ab642ae3fc94b0",
   "full_coverage_bars.tikz": "11e0692bdda87b39dff24389c457f9b89d318cd133e95d347c1433f967a054e1",
   "multi_sim_rows.tex": "39e810534153bdcaba7ac9e835c61363deb226d4c4fad10de87d78027a87d99b",
-  "multiple_real_table.tex": "cc6120825eb061b50cc2e1a89f9d4946be0f2ac4c8474e784da334e82c3c2cbb",
+  "multiple_real_table.tex": "9f9c1d1ce28b2f962b4f16ac80cbde68841011eaf082564e0ea0b21159387f2a",
   "multiple_short_image_table.tex": "5c99bd8326d546b8d8fcf8c274b43bfa12466ca7d9a582307b5571d0a2771668",
-  "population_interval_control_table.tex": "d146143e75529fe2e70d60611779713187fbde3ea011420b589ac93a149e4a05",
-  "simulation_boundary_table.tex": "244d37e26ccc4a1e27f4621cb3fb6f3376727e89620f8ca73c8b8eaf2dace7bc",
-  "simulation_label_table.tex": "d0422e6cca2e7963a5c13815990deaff40a4134a6361532fd793288ea1c745d1",
-  "text_width_comparison.tex": "c454f92f4accb985a11b2b0ef5c200035cec2ed4d08f7224a083f83ddcd1038b"
+  "paid_anchor_table.tex": "7dc62b40036f701089236e5ece670c52dd52b2e0c1504df6ea600ec2458e9949",
+  "population_interval_control_table.tex": "064c504778eb134a1e0d4a555a2906e0e948ccaf8ebd62f22b44724780bceeb0",
+  "simulation_boundary_table.tex": "f4b641305cab201768ec0d77d122e0d4adf8b05f2ad3afa13b377cab2ee26654",
+  "simulation_label_table.tex": "788839ca063bc105e2bb9bd391b4fc7450e48fc01e7acbe5d70e9ae65e049972",
+  "text_width_comparison.tex": "5899c741b5f2c08707ffa2c447a0d00dd162ed1b4c73a3e50e6d2ed7dafe6de8"
 }

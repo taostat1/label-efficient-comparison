@@ -30,9 +30,9 @@ Algorithm 1 has fixed two-point contributions, enabling cumulative Clopper–Pea
 
 $$K_N^\pm(m)=\frac1{|G|}\sum_{c\in G}\prod_{t=1}^N\left(1\pm\frac{c(Z_t-m)}{M\pm m}\right),\qquad -M<m<M.$$
 
-Invert both capitals at 2/delta_s and intersect over inspections to obtain J_N. Each batch retains every earlier factor. Endpoint means are retained only when all observations equal that endpoint; if M = 0, J_N = {0}.
+For an unresolved block, let $z_t^-$ and $z_t^+$ be the smallest and largest compatible values of $Z_t$. Evaluate the positive capital at the lower values and the negative capital at the upper values. Retain means for which both scores are at most $2/\delta_s$, and intersect with the previous interval to obtain $J_N$. Completed blocks contribute their observed values to both scores. When $M=0$, the mean is zero. [Batch implementation](../src/whichlabels/_batch_buy.py)
 
-For a known finite pool, acquired labels restrict feasible completions. Public plus cached score bounds hold for every compatible completion, so their running minimum epsilon_N is valid after adaptive queries without additional purchases or error allocation. The exact-risk interval is
+For a known finite pool, acquired labels restrict feasible completions. At full reveal, if only the approximation allowance prevents a choice, the method tightens it using the cache. Each bound covers all compatible completions, so the running minimum $\varepsilon_N$ remains valid after adaptive purchases. The exact-risk interval is
 
 $$I_N=[\inf J_N-\varepsilon_N,\ \sup J_N+\varepsilon_N].$$
 

@@ -274,9 +274,18 @@ def interval_scene(data, final, reveal, fonts):
     is_a=choice=="A"
     title = (f"Stop and choose rule {choice}", f"停止查询，选择规则 {choice}") if final else (
         "The choice is still open", "继续查询")
-    note = (("The upper endpoint is below the allowed excess loss.", "区间上端已低于允许的额外损失。") if is_a else ("The lower endpoint supports choosing rule B.", "区间下端足以支持选择规则 B。")) if final else (
-        "Unrevealed signs stay in the interval along with approximation error.",
-        "区间同时计入未揭晓符号和近似误差。")
+    if final:
+        unknown = current["unrevealed_draws"]
+        if unknown:
+            subject = "product sign is" if unknown == 1 else "product signs are"
+            note = (f"{unknown:,} {subject} still unknown. Every completion supports {choice}.",
+                    f"还有 {unknown:,} 个乘积的符号未知。无论这些符号取何值，都足以选择 {choice}。")
+        else:
+            note = ("All product signs are known. The interval includes the approximation error.",
+                    "所有乘积的符号都已揭晓。区间两端还计入了近似误差。")
+    else:
+        note = ("The next batch ranks purchases using fits to the training answers already in the cache.",
+                "下一批用缓存中的训练答案估计工作系数，决定先买哪些标签。")
     plate.header(current["draws"], "inspection", title, note)
     left, right = 160, 566
     limit = 1.12*max(data["tolerance"], *(abs(r[k]) for r in rows for k in ("lower","upper")))
@@ -306,15 +315,16 @@ def interval_scene(data, final, reveal, fonts):
         if newest:
             plate.dot(x1 if is_a else x0, y, 3.7, clr)
     plate.line((left, 346, right, 346), GRAY)
-    for value, label in ((-g, "−0.005"), (0, "0"), (g, "+0.005")):
+    for value, label in ((-g, f"−{g}"), (0, "0"), (g, f"+{g}")):
         x = pos(value)
         plate.line((x, 346, x, 352), GRAY)
         plate.text(x, 370, label, size=18, anchor="mm")
     plate.text(632, 177, "Upper endpoint" if is_a else "Lower endpoint", "区间上端" if is_a else "区间下端", size=22)
     plate.text(630, 227, f'{current["upper" if is_a else "lower"]:.5f}', size=48)
     plate.line((632, 273, 919, 273), blend(WHITE, RULE, .7))
-    plate.text(632, 304, "Allowed excess loss", "允许的额外损失", size=20)
-    plate.text(632, 348, f"{g if is_a else -g:.3f}", size=34)
+    threshold = f"+{g}" if is_a else f"−{g}"
+    plate.text(632, 304, f"Decision threshold for {choice}", f"选择 {choice} 的阈值", size=20)
+    plate.text(632, 348, threshold, size=34)
     plate.line((35, 397, 926, 397), RULE)
     if final:
         comp, train, total = (data[k] for k in ("comparison_labels","final_new","total_labels"))

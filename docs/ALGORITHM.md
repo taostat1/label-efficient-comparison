@@ -6,7 +6,7 @@ This guide describes Algorithm 1 of **Label-Efficient Comparison of Shared Logis
 
 Model comparison needs a reliable estimate of the performance difference. With public features fixed, one Newton update from zero makes the approximate coefficients weighted sums of training labels coded as `-1` or `1`. A quadratic loss expansion then expresses the approximate score difference through label products with known weights. LEC estimates this sum by querying selected products, with at most two labels per draw. It adds a feature-based approximation bound to the sampling interval and stops when that interval supports a choice about the exact CV scores.
 
-LEC presamples a batch at the registered probabilities. Purchased training answers refit a working coefficient for each rule and order the remaining acquisitions. If k positive signs are known and d draws are unresolved, the complete count lies between k and k+d. LEC uses the lower binomial limit at k and the upper limit at k+d, then adds the approximation allowance. A choice valid for all completions ends the batch immediately.
+LEC presamples each batch at the registered probabilities. At batch entry it fits working coefficients to the training answers already in the cache. Those fits rank missing labels. As purchases reveal more signs, LEC checks whether every remaining completion supports the same choice.
 
 At planned inspection $N$ the two-rule half-width is at most
 
@@ -80,7 +80,7 @@ Diagonal products equal one and enter `c0`. Both `Q_A` and `Q_B` map the same tr
 
 ## Queries and decisions
 
-The steps below follow the paper's Algorithm 1. The three stages separate public preparation, sequential querying, and final training. The small numerical guard used by the implementation is omitted from the mathematical display. The matching LaTeX source is [ALGORITHM1.tex](ALGORITHM1.tex).
+Algorithm 1 uses equal-tailed Clopper–Pearson (CP) limits. Each group of purchases gives new endpoints at the current planned sample size. [Manuscript pseudocode](ALGORITHM1.tex) · [Batch implementation](../src/whichlabels/_batch_trial.py)
 
 ```text
 Input: public designs, fixed CV plan, lambda, g, delta, inspections N_1,...,N_J, final subset.
@@ -92,13 +92,12 @@ Stage 1: Label-free Preparation
 Stage 2: Sequential Label Queries
  5. For each prescribed inspection N:
  6.   Sample product indices through draw N with probabilities p_k = abs(a_k)/S1.
- 7.   Buy missing factors, cache their signs, and carry forward the previous bound.
- 8.   Count: C_N = sum_{i=1}^N 1{sign(a[K_i])*psi[K_i] = 1}.
- 9.   CP limits: compute (ell_N,u_N) with error probability delta/J.
-10.   Refine epsilon using cached labels if the raw CP interval supports a choice
-      but its enlargement by the current epsilon does not; retain the running minimum.
-11.   Risk interval: I = [c0+S1*(2*ell_N-1)-epsilon, c0+S1*(2*u_N-1)+epsilon].
-12.   Stop: if upper(I) <= g or lower(I) >= -g, break.
+ 7.   Rank missing labels using fits to the entry cache. Carry forward the previous epsilon.
+ 8.   Buy in groups and cache each answer. Count k known positives and d unresolved draws.
+ 9.   After each group, use the CP limits ell_N(k) and u_N(k+d) at level 1-delta/J.
+10.   At d = 0, tighten epsilon with the cache if only the approximation error blocks a choice.
+11.   Widen [c0+S1*(2*ell_N(k)-1), c0+S1*(2*u_N(k+d)-1)] by epsilon on each side.
+12.   Stop buying when upper(I) <= g or lower(I) >= -g. Otherwise finish this batch.
 13. End for.
 Stage 3: Selection and Final Training
 14. If unresolved, complete exact CV through C; obtain I with numerical radius <= g.
@@ -116,28 +115,28 @@ Conditional on the fixed complete labels and features, the independently sampled
 
 $$C_N\sim\operatorname{Binomial}(N,\pi),\qquad T=c_0+S_1(2\pi-1).$$
 
-This condition does not require independence between attributes, objects, or overlapping splits. A cached label supplies the same answer to a fresh random term draw. The draw still enters `C_N` and `N`, while no label is paid for twice.
+Reusing a cached label gives its exact value for each new draw. Repeated draws enter both counts with their multiplicity. Each distinct label costs one purchase.
 
-Put `q = delta/(2J)`. The equal-tailed Clopper--Pearson (CP) limits are
+For a completed count $c$, put $q=\delta/(2J)$. The equal-tailed Clopper–Pearson limits are
 
-$$\ell_N=\operatorname{Beta}^{-1}_q(C_N,N-C_N+1),\qquad
-u_N=\operatorname{Beta}^{-1}_{1-q}(C_N+1,N-C_N),$$
+$$\ell_N(c)=\operatorname{Beta}^{-1}_q(c,N-c+1),\qquad
+u_N(c)=\operatorname{Beta}^{-1}_{1-q}(c+1,N-c),$$
 
-with `ell_N = 0` at zero successes and `u_N = 1` at `N` successes. The beta quantiles invert binomial tails; they are not Bayesian credible limits. Mapping back to the score and adding the approximation bound gives
+with $\ell_N(0)=0$ and $u_N(N)=1$. After some purchases, $k$ positives are known and $d$ draws remain unresolved. Every completed count lies between $k$ and $k+d$. Both limits increase with the count, so the following interval covers all completions of this batch:
 
-$$I_N=[c_0+S_1(2\ell_N-1)-\varepsilon_N,\ c_0+S_1(2u_N-1)+\varepsilon_N].$$
+$$[c_0+S_1(2\ell_N(k)-1)-\varepsilon_N,\ c_0+S_1(2u_N(k+d)-1)+\varepsilon_N].$$
 
 At a refinement, `_prediction_bound.py` substitutes the known training signs in each split. The split certificate still covers every assignment of the remaining signs. The updated error bound is
 
 $$\varepsilon_N=\min\left\{\varepsilon_{N^-},\frac{1}{B}\sum_b B_b(\mathcal C_N)\right\}.$$
 
-The true labels belong to that completion set, including after adaptive purchases. Thus this deterministic bound can use the same labels as the CP statistic without a new independence assumption or error allocation. The code refines only when the raw sampling interval could support a decision. At other checkpoints it keeps the preceding bound. This schedule leaves the polynomial, proposal, and cumulative counts unchanged.
+The true labels belong to that completion set after every purchase. The implementation refines the approximation bound once all sampled signs are known and the raw sampling interval supports a choice that the widened interval still leaves open.
 
-Each inspection receives total error probability `delta/J`. The union bound therefore covers all prescribed looks with probability at least `1-delta`. Stopping at a supported look preserves the choice guarantee. The failure probability applies separately to each specified comparison; it is not a promise that every simulated path has zero error.
+Each planned sample size receives error probability `delta/J`. The union bound covers all planned sizes with probability at least `1-delta`. At a given size, every within-batch check encloses the same complete-count interval. These checks therefore share that inspection's error budget.
 
-CP is generally asymmetric about the sample mean. Decisions use the returned lower and upper endpoints directly. For interpretation only, the exact interval before adding `epsilon` has midpoint `m_N = c0 + S1*(ell_N + u_N - 1)` and half-length `h_N = S1*(u_N - ell_N)`. It supports a choice precisely when `h_N + epsilon <= g + abs(m_N)`.
+Decisions use the interval endpoints directly. If the sampling interval has midpoint $m_N$ and half-width $h_N$, widening it by $\varepsilon_N$ supports a choice exactly when $h_N+\varepsilon_N\le g+|m_N|$.
 
-`N` counts sampled terms, not new labels. A term needs at most two labels. Query probabilities stay fixed; the estimate, error bound, interval, and continuation decision can update after each batch. The API keeps its original inspection schedule, whose first count is at least two. A zero coefficient mass bypasses sampling and uses the public-range or exact-completion branch. With the same random stream and final subset, the refined rule acquires no more labels than `refine_error=False`.
+$N$ counts sampled terms. Each term uses at most two labels. The fixed-CV proposal stays fixed across batches, and the interval is checked after each group of purchases. The first planned count is at least two. A zero coefficient mass leads directly to the public decision or exact completion. With the same draws, purchase order and final subset, refining the bound costs at most as many labels as `refine_error=False`.
 
 The implementation adds outward numerical padding and checks that its fixed floating-point sampling distribution differs from the ideal coefficient law by less than the numerical guard. The mathematical interval above omits those small guards.
 

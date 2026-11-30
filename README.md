@@ -4,6 +4,30 @@
 
 Which labels do two training rules need before we can choose between them? Label-Efficient Comparison (LEC) estimates their loss difference by sampling products of binary labels. It buys the missing factors of each product and reuses every answer. It fits the selected rule once the interval, including the approximation error, certifies the requested tolerance.
 
+## Watch LEC choose which labels to buy
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/label-replay/label-purchases.png">
+  <img src="docs/label-replay/label-purchases.gif" width="960" alt="LEC samples weighted label pairs on ADE20K. Three draws buy two, one and zero new labels. At 4,096 draws the upper loss-gap endpoint reaches 0.00226 and certifies rule A.">
+</picture>
+
+Follow the *person* label for image 1326 through three selected draws from one ADE20K run. Amber marks a new purchase. A blue outline marks an answer reused in the current pair.
+
+<details>
+<summary>Read the replay at your own pace</summary>
+
+| Draw | What happens | New labels |
+|---:|---|---:|
+| 702 | A random draw selects the person labels on images 1326 and 3703. Both answers are missing. | 2 |
+| 735 | The same person label on 1326 pairs with the tree label on 2653. Only the tree answer is missing. | 1 |
+| 1,672 | The person label on 1326 pairs with the car label on 1781, first bought at draw 791. This product enters the estimate using two cached answers. | 0 |
+
+The animation skips intervening draws. The implementation requests missing labels in batches. At 2,048 draws the upper endpoint of the loss difference is 0.00607. At 4,096 draws it is 0.00226, below the tolerance of 0.005. LEC chooses A. Its 6,949 comparison labels and 575 additional final-training labels total 7,524 distinct purchases. [Replay data](docs/label-replay/path.json) · [Experimental record](reproduction/records/two_rule_intervals.csv)
+
+</details>
+
+## Algorithms
+
 | Algorithm | Quantity compared | Implementation |
 |---|---|---|
 | 1 · Fixed cross-validation | Loss on the same prespecified splits. If the query budget ends before a choice, complete exact CV through the label cache. | [Python API](src/whichlabels/api.py) · [Algorithm guide](docs/ALGORITHM.md) |

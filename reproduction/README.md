@@ -9,6 +9,14 @@ Run all commands from the repository root. The audits and table generation use t
 | Rerun the four-rule simulation | `python reproduction/verify_simulation.py --rerun` | Decisions, distinct labels and excess losses for all 96 seeded paths |
 | Run the package and research regression tests | `python -m unittest discover -s tests -v` | Fixed-CV decisions, prediction bounds, cache reuse, numerical parity and recorded audit counts |
 
+## README animation
+
+The [animation data](../docs/label-replay/path.json) come from the first projected ADE20K pool and its first full-coverage query path at $g=0.005$. The first scene magnifies five adjacent intervals from the actual sampling distribution. Their widths preserve the probability ratios, and the marker is the seeded random draw. The cache scenes follow three selected term draws in order. They attribute each distinct label to its first request within the batch.
+
+The [extractor](../docs/label-replay/extract.py) accepts `--features`, `--labels` and `--schedule` for the prepared `features_public.npz`, `labels_oracle.npz` and `schedule_image_00.npz` of that coverage run. It reruns the installed fixed-CV algorithm and checks the final interval and total purchases against the [path record](records/two_rule_intervals.csv).
+
+To render the animation from the included data, run `python docs/label-replay/render.py --lang en`. Rendering requires Pillow and the TeX Live CM-Super and CM Unicode fonts. For Chinese use `--lang zh --cjk-font PATH` with the Noto Serif SC variable font.
+
 ## Read the records
 
 The [two-rule records](records/two_rule_intervals.csv) give each path's final interval, choice, tolerance, purchases and reference loss difference. The reference is the exact loss difference for fixed CV and an independent risk estimate for population comparisons. The latter includes a Monte Carlo standard error. Distinguish projected from native features when grouping results, including the two V4 configurations.

@@ -1,0 +1,98 @@
+"""Extract the illustrated draws from the projected ADE20K fixed-CV experiment."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+from whichlabels import ArrayLabelProvider, LabelCache, compare, prepare_comparison
+
+
+HERE = Path(__file__).resolve().parent
+RECORDS = HERE.parents[1] / "reproduction" / "records" / "two_rule_intervals.csv"
+ATTRIBUTES = ("building", "sky", "tree", "road", "person", "car")
+ILLUSTRATED_DRAWS = (702, 735, 1672)
+
+
+def extract(features, labels, schedule):
+    with RECORDS.open(encoding="utf-8-sig", newline="") as handle:
+        record, = (r for r in csv.DictReader(handle)
+                   if r["dataset"] == "ADE20K" and r["representation"] == "projected"
+                   and r["target"] == "fixed" and r["plan"] == "coverage"
+                   and r["pool"] == r["path"] == "0" and float(r["g"]) == 0.005)
+    with np.load(schedule) as design:
+        ids, train, test, final = (design[k] for k in ("pool_ids", "train", "test", "final"))
+    with np.load(features) as public, np.load(labels) as oracle:
+        np.testing.assert_array_equal(public["ids"], oracle["ids"])
+        a, b = (public[k][ids].astype(float) for k in ("a", "other"))
+        y = ((oracle["y"][ids] + 1) // 2).astype(np.int8)
+    for z in (a, b):
+        z /= np.maximum(1, np.linalg.norm(z, axis=-1, keepdims=True))
+
+    seed, tolerance = int(record["seed"]), float(record["g"])
+    prepared = prepare_comparison(a, b, list(zip(train, test)), penalty=0.5)
+    cache = LabelCache(*y.shape, ArrayLabelProvider(y))
+    result = compare(prepared, cache, final[0], tolerance=tolerance, delta=0.05,
+                     inspections=[128 * 2**j for j in range(9)], seed=seed)
+    np.testing.assert_allclose(result["interval"], [float(record[k]) for k in ("lower", "upper")],
+                               atol=1e-10, rtol=0)
+    assert result["choice"] == record["choice"] and result["total_labels"] == int(record["labels"])
+
+    # The production routine batches purchases. Traverse the same term indices in
+    # draw order to attribute each distinct label to its first request in the batch.
+    rng = np.random.default_rng(seed)
+    points = rng.random(result["draws"])
+    cdf = prepared.proposal["cdf"]
+    terms = np.searchsorted(cdf, points, side="right")
+    first_draw, draws = {}, []
+    for n, term in enumerate(terms, 1):
+        pair = [int(prepared.polynomial[side][term]) for side in ("left", "right")]
+        for key in pair:
+            first_draw.setdefault(key, n)
+        if n in ILLUSTRATED_DRAWS:
+            draws.append({"n": n, "pair": pair})
+    assert len(first_draw) == result["comparison_labels"]
+
+    # Include the small window of the cache actually drawn in the animation.
+    width = len(ATTRIBUTES)
+    images = list(dict.fromkeys(key // width + 1 for draw in draws for key in draw["pair"]))
+    attrs = list(dict.fromkeys(key % width for draw in draws for key in draw["pair"]))
+    visible = []
+    for image in images:
+        for col in attrs:
+            key = (image - 1) * width + col
+            if first_draw.get(key, result["draws"] + 1) <= ILLUSTRATED_DRAWS[-1]:
+                visible.append({"key": key, "image": image, "attribute": ATTRIBUTES[col],
+                                "value": int(y[image - 1, col]), "first_draw": first_draw[key]})
+    assert [sum(first_draw[key] == d["n"] for key in d["pair"]) for d in draws] == [2, 1, 0]
+    # Magnify the actual neighborhood of the first illustrated draw on the CDF.
+    n = draws[0]["n"]
+    picked = terms[n - 1]
+    boundaries = cdf[picked - 3:picked + 3]
+    span = boundaries[-1] - boundaries[0]
+    edges = (boundaries - boundaries[0]) / span
+    point = (points[n - 1] - boundaries[0]) / span
+    assert len(edges) == 6 and edges[2] <= point < edges[3]
+    return {
+        "dataset": "ADE20K", "representation": "projected", "plan": "full validation coverage",
+        "pool": 0, "path": 0, "seed": seed, "tolerance": tolerance,
+        "image_indexing": "One-based positions in the sampled pool",
+        "images": images, "attributes": [ATTRIBUTES[c] for c in attrs],
+        "labels": visible, "draws": draws,
+        "weighted_draw": {"edges": edges.tolist(), "point": float(point), "selected": 2},
+        "inspections": [{k: row[k] for k in ("draws", "lower", "upper", "labels", "choice")}
+                        for row in result["history"]],
+        "comparison_labels": result["comparison_labels"], "final_new": result["new_final_training_labels"],
+        "total_labels": result["total_labels"], "pool_labels": int(y.size), "choice": result["choice"],
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("features", "labels", "schedule"):
+        parser.add_argument("--" + option, required=True, type=Path)
+    parser.add_argument("--output", type=Path, default=HERE / "path.json")
+    args = parser.parse_args()
+    data = extract(args.features, args.labels, args.schedule)
+    args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

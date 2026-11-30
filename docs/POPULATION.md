@@ -1,6 +1,6 @@
 # Algorithm 2 · Population risk
 
-Algorithm 2 compares two training rules by expected test loss over random training sets of a prescribed size. The [11.30 reproduction guide](../paper_reproduction/v11_30/README.md#population-risk) links the two-rule implementation, native-image replay and independent audit estimates. The installable [fixed-plan API](ALGORITHM.md) implements Algorithm 1.
+Algorithm 2 compares two training rules by expected test loss over random training sets of a prescribed size. The [reproduction guide](../reproduction/README.md#fixed-cross-validation-and-population-risk) links the two-rule implementation, native-image replay and independent audit estimates. The installable [fixed-plan API](ALGORITHM.md) implements Algorithm 1.
 
 ## Target and initialization
 
@@ -12,7 +12,7 @@ Training draws are independent, and test draws are independent of training. Attr
 
 The zero anchors need **no pilot or calibration labels**. If the public interval supports a choice, LEC proceeds to final training. Every unresolved comparison starts querying, including when the initial approximation bound is at least the tolerance. New blocks can establish a sufficiently large loss difference even if the approximation bound stays wide.
 
-Public features bound the approximation error for each candidate. Distinct coefficient dimensions admit the sum of these two bounds. Common coefficient coordinates also admit a paired bound, and LEC keeps the tightest available bound. Monte Carlo integration over public designs uses a prespecified error allocation and is completed before querying.
+The paired prediction-space bound compares the errors on common test rows. It applies to equal and unequal feature widths. Averaging the block bounds over the training and test laws controls the error in the population loss difference. Monte Carlo integration over public designs uses a prespecified error allocation and is completed before querying.
 
 ## Cumulative queries and interval
 
@@ -40,4 +40,4 @@ Theorems 4 and 5 bound the mean approximation error and its cache refinement. Th
 
 ## Experimental records
 
-The 11.30 audit checks the projected text and image configurations and the native image configuration against independent paired refits. The [path data](../paper_reproduction/v11_30/records/two_rule_intervals.csv) include the final endpoints, the audit estimate and its standard error. The [11.25 results](RESULTS.md) document the earlier preparation and cache ablations.
+The [path records](../reproduction/records/two_rule_intervals.csv) include the final interval, the independent audit estimate and its Monte Carlo standard error. They distinguish projected features from native image features. The [results summary](RESULTS.md) gives interval agreement and tolerance counts.

@@ -1,11 +1,11 @@
-"""The 11.30 audit distinguishes interval coverage, choice and label cost."""
+"""The manuscript audit distinguishes interval coverage, choice and label cost."""
 
 import importlib.util
 import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "paper_reproduction" / "v11_30" / "audit.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "reproduction" / "audit.py"
 SPEC = importlib.util.spec_from_file_location("manuscript_audit", SCRIPT)
 audit = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audit)

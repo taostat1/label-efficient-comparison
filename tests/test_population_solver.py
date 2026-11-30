@@ -2,6 +2,7 @@
 import ast
 from pathlib import Path
 import unittest
+from zipfile import ZipFile
 
 import numpy as np
 from scipy.special import expit
@@ -9,9 +10,10 @@ from scipy.special import expit
 
 class PopulationSolverChecks(unittest.TestCase):
     def test_fit_and_proposal_are_invariant_to_batch_grouping(self):
-        source = (Path(__file__).resolve().parents[1] / 'paper_reproduction/current'
-                  / 'reference/logistic_submission_audit_20261117/baselines/run.py')
-        tree = ast.parse(source.read_text(encoding='utf-8'))
+        replay = Path(__file__).resolve().parents[1] / 'reproduction' / 'native_image_replay.zip'
+        with ZipFile(replay) as bundle:
+            source, = [name for name in bundle.namelist() if name.endswith('/baselines_independent/run.py')]
+            tree = ast.parse(bundle.read(source), filename=source)
         scope = {'np': np, 'expit': expit}
         for name in ('independent_batch_fit', 'allocation', 'fitted_residual'):
             function = next(n for n in tree.body

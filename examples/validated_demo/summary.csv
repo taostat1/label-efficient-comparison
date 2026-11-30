@@ -1,3 +1,0 @@
-method,choice,branch,total_labels,comparison_labels,new_final_training_labels,total_seconds,audit_covered,audit_acceptable
-selective,A,selective_moments,1509,1337,172,0.238033999921754,True,True
-active_cv,A,active_cv,1998,1841,157,0.037608199869282544,True,True

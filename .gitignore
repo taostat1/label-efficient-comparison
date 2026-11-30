@@ -7,18 +7,5 @@ dist/
 .pytest_cache/
 data/
 demo_output/
-paper_reproduction/**/results/
-paper_reproduction/**/smoke/
-paper_reproduction/**/progress.json
-paper_reproduction/**/进程.txt
-paper_reproduction/**/paper/
-paper_reproduction/**/serial_timing/
-paper_reproduction/**/summary.json
-paper_reproduction/**/timing_summary.json
-paper_reproduction/**/*.png
 *.npz
 *.npy
-
-# Compact manuscript path records
-!paper_reproduction/current/data/
-!paper_reproduction/current/data/**

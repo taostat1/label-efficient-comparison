@@ -4,11 +4,11 @@ from pathlib import Path
 import unittest
 import numpy as np
 
-SOURCE=Path(__file__).resolve().parents[1]/'paper_reproduction/current/reference/logistic_population_betting_20261115/intervals.py'
+SOURCE=Path(__file__).resolve().parents[1]/'reproduction/population/intervals.py'
 spec=importlib.util.spec_from_file_location('population_intervals',SOURCE)
 iv=importlib.util.module_from_spec(spec);spec.loader.exec_module(iv)
 policy_spec = importlib.util.spec_from_file_location(
-    'population_stopping', SOURCE.parents[1] / 'population_stopping.py')
+    'population_stopping', SOURCE.parent / 'stopping.py')
 policy = importlib.util.module_from_spec(policy_spec)
 policy_spec.loader.exec_module(policy)
 

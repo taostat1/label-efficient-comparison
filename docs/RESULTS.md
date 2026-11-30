@@ -1,78 +1,27 @@
-# Manuscript results
+# Coverage, choices and label cost
 
-The [11.30 results and audit](../paper_reproduction/v11_30/README.md) include the native-feature comparison and multi-rule selection. The tables below document 11.25.
+The final interval and the selected rule answer different questions. For fixed cross-validation, interval coverage asks whether the interval contains the exact fitted loss gap. A choice meets tolerance if the selected rule's loss is at most $g$ above the best. For population risk, the reference is an estimate from independent paired refits. The [audit script](../reproduction/audit.py) reports each quantity separately.
 
-## Archived results
+| Experiment | Reference | Final intervals containing the reference | Choices within tolerance |
+|---|---|---:|---:|
+| Two rules, fixed CV | Exact loss on the specified splits | 824/840 | 838/840 |
+| Two rules, population risk | Independent risk estimate | 108/108 | 108/108 |
+| Four rules, fixed CV | Exact excess loss of the selected rule | — | 72/72 |
+| Three rules, population risk | Estimated excess risk of the selected rule | — | 24/24 |
 
-Algorithm 1 uses exact binomial intervals for a fixed CV plan. Algorithm 2 uses a cumulative betting interval for expected test risk over random training sets. The results below follow the 11.25 manuscript.
+## How many labels did LEC buy?
 
-## Experimental setup
+With full validation coverage on the two-rule real-data tasks, mean label purchases fell by 70.5%–94.3% on ADE20K and 89.2%–89.8% on GoEmotions, relative to full annotation. Both totals include final training. The largest image saving occurred with native features where both rules met the tolerance in every pool. See the [two-rule paths](../reproduction/records/two_rule_intervals.csv) and [table inputs](../reproduction/table_sources/).
 
-GoEmotions supplies eight binary emotion attributes per comment; ADE20K supplies six semantic-presence attributes per image. Each domain uses 20 pools of 4,096 objects and three query paths per pool. Each prescribed plan contains 32 splits. Reported counts include final training.
+For several rules, the table compares LEC's mean **distinct purchases** with the cheapest external comparator in the same configuration. A negative saving means that comparator bought fewer labels.
 
-The image candidates use DINOv2-S and DINOv2-B features, 22 shared coefficients, training size 128, and L2 penalty 0.5. The text candidates use 20 coefficients, training size 64, penalty 0.125, and a 0.9/0.1 mixture for the second feature map. The error level is 0.05.
+| Design | Tolerance | LEC mean labels | Saving vs. cheapest comparator |
+|---|---:|---:|---:|
+| ADE20K, 8 splits | .0025 | 6,922.3 | −10.4% |
+| ADE20K, 8 splits | .005 | 5,546.6 | 11.2% |
+| ADE20K, 32 splits | .0025 | 11,013.4 | 31.6% |
+| ADE20K, 32 splits | .005 | 7,768.1 | 51.4% |
+| GoEmotions, population risk | .005 | 680.7 | 97.7% |
+| GoEmotions, population risk | .02 | 680.7 | 96.8% |
 
-## Repeated random splits
-
-Counts are mean distinct labels. Active CV acquires complete training labels and selects evaluation attributes.
-
-| Domain | g | Active CV | LEC | Saved vs active CV | Acceptable / covered |
-|---|---:|---:|---:|---:|---:|
-| ADE20K | 0.0025 | 17,021.8 | **7,133.2** | 58.1% | 60/60 / 58/60 |
-| ADE20K | 0.00375 | 17,021.8 | **5,781.6** | 66.0% | 60/60 / 58/60 |
-| ADE20K | 0.005 | 17,021.8 | **4,412.8** | 74.1% | 60/60 / 58/60 |
-| GoEmotions | 0.005 | 15,852.4 | **4,759.1** | 70.0% | 60/60 / 60/60 |
-
-Across the four LEC configurations: 240/240 acceptable choices, 234/240 covering stopping intervals, and 0 exact-CV fallbacks.
-
-## Full validation coverage
-
-Counts are mean distinct labels. Active CV acquires complete training labels and selects evaluation attributes.
-
-| Domain | g | Active CV | LEC | Saved vs active CV | Acceptable / covered |
-|---|---:|---:|---:|---:|---:|
-| ADE20K | 0.0025 | 23,862.2 | **7,245.0** | 69.6% | 60/60 / 59/60 |
-| ADE20K | 0.00375 | 23,862.2 | **5,797.8** | 75.7% | 58/60 / 57/60 |
-| ADE20K | 0.005 | 23,862.2 | **4,559.2** | 80.9% | 60/60 / 57/60 |
-| GoEmotions | 0.005 | 18,992.8 | **5,073.9** | 73.3% | 60/60 / 60/60 |
-
-Every object enters validation once. Relative to full annotation (24,576 image labels or 32,768 text labels), mean savings are 70.5%–84.5%.
-
-Across the four LEC configurations: 238/240 acceptable choices, 233/240 covering stopping intervals, and 0 exact-CV fallbacks.
-
-## Other experiments
-
-The research record covers 1,872 fixed designs. Whole-object and separate-bound variants use the corresponding local certificate; uniform-term sampling uses a general bounded-variable interval. Acquisition masks, confidence intervals, decisions, and complete label counts are retained for every path.
-
-The main simulation uses twelve cells and 100 pools per cell. Four additional weak-penalty cells examine the boundary of the approximation. Ordinary fivefold results use their specified preparation gate. The cache appendix includes the public entry check and reports zero-query decisions separately.
-
-## Population program risk
-
-Each of the eight configurations uses 12 matched paths. Counts are mean distinct labels including final training. The saving compares LEC with the least costly of the four external baselines in that row.
-
-| Case | Direct refits | Active testing | AMS | Completion certificate | LEC | Saving |
-|---|---:|---:|---:|---:|---:|---:|
-| T1 | 111,600.7 | 111,584.4 | 111,587.1 | 111,598.2 | 1,023.2 | 99.1% |
-| T2 | 111,487.3 | 111,473.8 | 111,447.7 | 109,778.2 | 1,021.8 | 99.1% |
-| T3 | 111,332.7 | 111,314.5 | 111,312.8 | 111,327.0 | 1,022.0 | 99.1% |
-| T4 | 363,104.7 | 369,307.5 | 366,810.6 | 365,393.0 | 14,856.6 | 95.9% |
-| V1 | 113,686.0 | 114,249.0 | 113,941.7 | 112,763.6 | 1,556.9 | 98.6% |
-| V2 | 119,009.5 | 119,456.3 | 118,759.5 | 119,192.3 | 4,983.0 | 95.8% |
-| V3 | 120,264.0 | 120,636.7 | 119,913.6 | 118,283.3 | 8,035.6 | 93.2% |
-| V4 | 120,248.0 | 120,625.8 | 119,904.8 | 119,603.9 | 7,782.1 | 93.5% |
-
-All 96 main LEC paths stopped before paired refits. Across all ten methods and variants, all 960 decisions met the tolerance against the independent 2,048-refit audit and their intervals contained the audit mean. The audit estimates population risk by Monte Carlo.
-
-Cache refinement reduced the mean cost in V4 by 1.9% and left the other seven main means unchanged. Most of the saving came from selective purchases of training labels. The separate-bound variant used all 32,768 query blocks before refitting on all 24 T4 and V3 paths. See the [reproduction guide](REPRODUCING.md) for the matched initialization and interval comparisons.
-
-## Theoretical guarantees
-
-| Result | Role |
-|---|---|
-| Theorem 1 | Public paired approximation error |
-| Theorem 2 | CP coverage combined with uniform cache refinements |
-| Theorem 3 | Valid stopping, total label cap, and same-stream nonincrease from refinement |
-| Theorem 4 and Corollary 3 | Necessary information and matching-order conditions |
-| Theorems 5–7 | Global and calibrated population error, and unbiased approximate-risk representation |
-
-Under the stated sensitivity, dispersion, and approximation conditions, the fixed-design benchmark has inverse-square tolerance dependence with a logarithmic confidence factor. The upper bound includes the prescribed-inspection factor.
+Both image plans use 128 training and 128 validation images per split. Eight splits require fewer distinct labels for the comparator that buys the training labels up front. At the tighter tolerance that comparator was cheaper than LEC on the eight-split plan. The [choice records](../reproduction/records/multi_rule_choices.csv) and [matched costs](../reproduction/records/multi_rule_costs.csv) retain the individual paths.

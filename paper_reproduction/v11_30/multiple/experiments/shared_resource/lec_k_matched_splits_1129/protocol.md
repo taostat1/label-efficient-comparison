@@ -1,7 +1,0 @@
-# ADE20K fixed-size comparison of eight and 32 splits
-
-Use the six original four-rule pools. In each pool take the first eight of the original 32 splits with all 128 training and 128 validation images on each split. Keep the three original size-128 final subsets. Thus the two fixed CV plans use the same first eight splits and exactly the same final subsets. Each pool contains 4,096 images with six attributes. Use the four frozen feature maps, ridge penalty 0.5, tolerances 0.0025 and 0.005, and selection error budget 0.05 from the manuscript.
-
-Use the 32-split experiment's public product generator, path seeds, cumulative inspection counts and query caps. Recalculate the coefficients, sampling probabilities and error bounds for the first eight splits. Run both the manuscript algorithm and the scheduling variant from November 29. Include active CV, AT, AMS, the completion certificate and exact refits with shared validation. Count distinct object–attribute answers through final training. Audit every choice against exact CV on its own plan, recording the solver bound and the number of eligible rules.
-
-Use the existing 32-split path records for the paired comparison. Keep the earlier compact eight-split schedule as a separate contextual result. Report all pools and both tolerances irrespective of method rankings. This comparison was requested after the original results were known. Tolerances and paths reuse the same data within a pool.

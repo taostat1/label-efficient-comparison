@@ -2,6 +2,9 @@
 from pathlib import Path
 import importlib.util
 import unittest
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 import numpy as np
 from whichlabels.demo import synthetic_problem
 from whichlabels import prepare_comparison, LabelCache, ArrayLabelProvider
@@ -12,13 +15,21 @@ class ReferenceParity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
-        source = root/'paper_reproduction/main_cv/experiments/shared_resource/logistic_cv_attribution_20261031/run.py'
-        spec = importlib.util.spec_from_file_location('frozen_attribution', source)
+        temp = TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        original_path = sys.path[:]
+        cls.addClassCleanup(lambda: sys.path.__setitem__(slice(None), original_path))
+        with ZipFile(root / 'reproduction' / 'native_image_replay.zip') as replay:
+            scripts = [name for name in replay.namelist() if name.startswith('experiments/') and name.endswith('.py')]
+            replay.extractall(temp.name, members=scripts)
+            driver, = [name for name in scripts if name.endswith('/run_validation.py')]
+        source = Path(temp.name) / driver
+        spec = importlib.util.spec_from_file_location('fixed_cv_reference', source)
         cls.ref = importlib.util.module_from_spec(spec)
         try:
             spec.loader.exec_module(cls.ref)
         except ModuleNotFoundError as exc:
-            raise unittest.SkipTest('Install .[reproduce] for archived-code checks: '+str(exc))
+            raise unittest.SkipTest('Install .[reproduce] for reference checks: '+str(exc))
 
     def test_polynomial_bound_query_weights_and_path(self):
         a,b,y,plan,final = synthetic_problem(seed=202611010922,objects=48,

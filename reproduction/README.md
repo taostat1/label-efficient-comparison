@@ -15,7 +15,7 @@ The [animation data](../docs/label-replay/path.json) come from the first project
 
 The [extractor](../docs/label-replay/extract.py) accepts `--features`, `--labels` and `--schedule` for the prepared `features_public.npz`, `labels_oracle.npz` and `schedule_image_00.npz` of that coverage run. It reruns the installed fixed-CV algorithm and checks the final interval and total purchases against the [path record](records/two_rule_intervals.csv).
 
-To render the animation from the included data, run `python docs/label-replay/render.py --lang en`. Rendering requires Pillow and the TeX Live CM-Super and CM Unicode fonts. For Chinese use `--lang zh --cjk-font PATH` with the Noto Serif SC variable font.
+To render the animation from the included data, run `python docs/label-replay/render.py --lang en`. The GIFs use Pillow and the Windows system fonts Segoe UI and Microsoft YaHei UI. For Chinese use `--lang zh`. The renderer looks in the Windows Fonts directory by default. On another system, point `--font-dir` to a directory containing the corresponding font files.
 
 ## Read the records
 

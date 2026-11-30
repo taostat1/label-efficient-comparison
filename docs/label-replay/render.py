@@ -3,8 +3,6 @@
 import argparse
 import json
 import os
-import shutil
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
@@ -12,7 +10,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 HERE = Path(__file__).resolve().parent
-WIDTH, HEIGHT, SCALE = 960, 460, 2
+WIDTH, HEIGHT = 960, 460
+SCALE, PIXEL_RATIO = 3, 2
 WHITE = "#FFFFFF"
 TEXT = "#000000"
 INK = "#263740"
@@ -23,9 +22,8 @@ TEAL = "#185A54"
 TEAL_WASH = "#E2ECE8"
 AMBER = "#E3B769"
 
-# The Roman faces are the CM-Super fonts used on page 2 of the manuscript.
-TEX_FACES = {"roman": "sfrm1095.pfb", "bold": "sfbx1200.pfb",
-             "italic": "sfti1095.pfb", "math": "cmunrm.otf"}
+# These are the system sans-serif faces used by a Windows GitHub reader.
+LATIN_FACES = {"regular": "segoeui.ttf", "semibold": "seguisb.ttf", "italic": "segoeuii.ttf"}
 
 
 def blend(start, end, fraction):
@@ -34,36 +32,33 @@ def blend(start, end, fraction):
     return "#" + "".join(f"{round(a + (b-a)*fraction):02x}" for a,b in zip(rgb(start), rgb(end)))
 
 
-def locate_font(name):
-    if shutil.which("kpsewhich"):
-        result = subprocess.run(["kpsewhich", name], capture_output=True, text=True)
-        if result.returncode == 0 and result.stdout.strip():
-            return result.stdout.strip()
-    raise FileNotFoundError(f"{name} is required. Install TeX Live cm-super and cm-unicode.")
-
-
-def chinese_face(supplied):
-    if supplied:
-        return str(supplied)
-    windows = Path(os.environ.get("WINDIR", "/")) / "Fonts" / "NotoSerifSC-VF.ttf"
-    if windows.is_file():
-        return str(windows)
-    raise FileNotFoundError("Pass --cjk-font pointing to the Noto Serif SC variable TTF.")
-
-
 class Fonts:
-    def __init__(self, lang, cjk):
+    def __init__(self, lang, cjk, directory):
         self.lang = lang
-        self.paths = {role: locate_font(name) for role, name in TEX_FACES.items()}
-        if lang == "zh":
-            self.paths["chinese"] = chinese_face(cjk)
+        self.directory = directory
+        self.cjk = cjk
 
     @lru_cache(maxsize=None)
     def get(self, role, size, chinese=False):
-        path = self.paths["chinese"] if chinese else self.paths[role]
-        font = ImageFont.truetype(path, size*SCALE)
-        if chinese:
-            font.set_variation_by_axes([650 if role == "bold" else 450])
+        index = 0
+        if not chinese:
+            path = self.directory / LATIN_FACES[role]
+        elif self.cjk:
+            path = self.cjk
+        else:
+            path = self.directory / ("msyhbd.ttc" if role == "semibold" else "msyh.ttc")
+            index = 1  # Microsoft YaHei UI in the Windows font collection.
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing font {path}. Set --font-dir to the Windows Fonts directory.")
+        font = ImageFont.truetype(str(path), size*SCALE, index=index)
+        if chinese and self.cjk:
+            try:
+                axes = font.get_variation_axes()
+            except OSError:  # A static font has no variable-weight axis.
+                return font
+            values = [(600 if role == "semibold" else 400)
+                      if axis["name"] == b"Weight" else axis["default"] for axis in axes]
+            font.set_variation_by_axes(values)
         return font
 
 
@@ -73,7 +68,7 @@ class Plate:
         self.image = Image.new("RGB", (WIDTH*SCALE, HEIGHT*SCALE), WHITE)
         self.draw = ImageDraw.Draw(self.image)
 
-    def text(self, x, y, en, zh=None, *, size=21, role="roman", anchor="lm"):
+    def text(self, x, y, en, zh=None, *, size=21, role="regular", anchor="lm"):
         value = zh if self.lang == "zh" and zh is not None else en
         chinese = self.lang == "zh" and any("\u3400" <= c <= "\u9fff" for c in value)
         self.draw.text((round(x*SCALE), round(y*SCALE)), value, anchor=anchor,
@@ -91,19 +86,19 @@ class Plate:
         self.draw.ellipse(tuple(round(c*SCALE) for c in box), fill=color)
 
     def header(self, number, kind, title, subtitle):
-        self.text(34, 27, "ADE20K", size=20, role="bold")
+        self.text(34, 27, "ADE20K", size=20, role="semibold")
         self.line((134, 18, 134, 36), RULE)
         self.text(148, 27, "Fixed cross-validation", "固定交叉验证", size=19)
         tag = f"Draw {number:,}" if kind == "draw" else f"Inspection at {number:,} draws"
         tag_zh = f"第 {number:,} 次抽样" if kind == "draw" else f"累计 {number:,} 次抽样"
         self.text(926, 27, tag, tag_zh, size=19, anchor="rm")
         self.line((34, 49, 926, 49), SLATE, 1.25)
-        self.text(33, 88, *title, size=37, role="bold")
+        self.text(33, 88, *title, size=33, role="semibold")
         self.text(35, 130, *subtitle, size=21)
         self.line((602, 164, 602, 373), blend(WHITE, RULE, .66))
 
     def finish(self):
-        return self.image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        return self.image.resize((WIDTH*PIXEL_RATIO, HEIGHT*PIXEL_RATIO), Image.Resampling.LANCZOS)
 
 
 DRAW_TITLES = [
@@ -128,10 +123,10 @@ def draw_cache(plate, data, selected, reveal):
     plate.rect((left, 158, right, top), blend(WHITE, SLATE, .085))
     plate.line((left, 158, right, 158), SLATE)
     plate.line((left, top, right, top), SLATE)
-    plate.text(52, 176, "Image", "图像", size=19, role="bold")
+    plate.text(52, 176, "Image", "图像", size=19, role="semibold")
     for col, attr in enumerate(data["attributes"]):
         center = split + (col + .5)*cell_w
-        plate.text(center, 176, *ATTRS[attr], size=19, role="bold", anchor="mm")
+        plate.text(center, 176, *ATTRS[attr], size=19, role="semibold", anchor="mm")
     for row, image in enumerate(data["images"]):
         y = top + row*row_h
         plate.line((left, y+row_h, right, y+row_h), blend(WHITE, RULE, .64))
@@ -149,7 +144,7 @@ def draw_cache(plate, data, selected, reveal):
                 plate.rect((x+6, y+4, x+cell_w-6, y+row_h-4), fill, edge, 1.5)
             if present and (not new or reveal >= .55):
                 answer = ("Yes", "有") if item["value"] else ("No", "无")
-                plate.text(cx, cy, *answer, size=23, role="bold" if active else "roman", anchor="mm")
+                plate.text(cx, cy, *answer, size=23, role="semibold" if active else "regular", anchor="mm")
             else:
                 plate.text(cx, cy, "?", size=22, anchor="mm")
 
@@ -164,7 +159,7 @@ def draw_scene(data, index, reveal, fonts):
     factors = [keyed[key] for key in selected["pair"]]
     cost = sum(item["first_draw"] == n for item in factors)
     plate.text(632, 177, "New labels this draw", "本次新购标签", size=22)
-    plate.text(630, 227, f"+{cost}", size=60, role="math")
+    plate.text(630, 227, f"+{cost}", size=54)
     plate.line((632, 273, 919, 273), blend(WHITE, RULE, .7))
     plate.text(632, 303, "Signed label product", "有符号标签乘积", size=20)
     signs = [2*item["value"]-1 for item in factors]
@@ -173,8 +168,8 @@ def draw_scene(data, index, reveal, fonts):
         return "+1" if value == 1 else "−1"
     first, second = [sign(value) if shown else "?" for value, shown in zip(signs, known)]
     result = sign(signs[0]*signs[1]) if all(known) else "?"
-    plate.text(632, 338, f"{first}  ×  {second}  =  {result}", size=29, role="math")
-    plate.text(632, 372, "Yes = +1    No = −1", "有 = +1　无 = −1", size=17, role="math")
+    plate.text(632, 338, f"{first}  ×  {second}  =  {result}", size=29)
+    plate.text(632, 372, "Yes = +1    No = −1", "有 = +1　无 = −1", size=17)
 
     plate.line((35, 397, 926, 397), RULE)
     for x, fill, edge, en, zh in [
@@ -196,7 +191,7 @@ def weighted_scene(data, reveal, fonts):
                  ("Public features set the weights. A random point selects a pair.",
                   "公开特征决定各对标签的权重，随机落点选中其中一对。"))
     plate.text(36, 177, "Five neighboring pairs, magnified", "五个相邻抽样区间的局部放大",
-               size=20, role="bold")
+               size=20, role="semibold")
     left, right, top, bottom = 47, 552, 257, 299
     strip = data["weighted_draw"]
     def x(value):
@@ -218,9 +213,9 @@ def weighted_scene(data, reveal, fonts):
     for y, key in zip((232, 321), first["pair"]):
         item = labels[key]
         en, zh = ATTRS[item["attribute"]]
-        plate.text(632, y, f"Image {item['image']}", f"图 {item['image']}", size=23, role="bold")
+        plate.text(632, y, f"Image {item['image']}", f"图 {item['image']}", size=23, role="semibold")
         plate.text(810, y, en, zh, size=23)
-    plate.text(636, 279, "×", size=25, role="math")
+    plate.text(636, 279, "×", size=25)
     plate.line((35, 397, 926, 397), RULE)
     plate.text(36, 426, "Each label answers one question about one image.",
                "一个标签回答一张图像上的一个属性问题。", size=20)
@@ -243,7 +238,7 @@ def interval_scene(data, final, reveal, fonts):
         return left + (value-lo)/(hi-lo)*(right-left)
     g = data["tolerance"]
     plate.text(36, 175, "Loss of A minus loss of B", "规则 A 的损失减去规则 B 的损失",
-               size=20, role="bold")
+               size=20, role="semibold")
     plate.rect((pos(-g), 192, pos(g), 346), TEAL_WASH)
     for threshold in (-g, g):
         for y in range(192, 347, 9):
@@ -267,12 +262,12 @@ def interval_scene(data, final, reveal, fonts):
     for value, label in ((-g, "−0.005"), (0, "0"), (g, "+0.005")):
         x = pos(value)
         plate.line((x, 346, x, 352), GRAY)
-        plate.text(x, 370, label, size=18, role="math", anchor="mm")
+        plate.text(x, 370, label, size=18, anchor="mm")
     plate.text(632, 177, "Upper endpoint", "区间上端", size=22)
-    plate.text(630, 227, f'{current["upper"]:.5f}', size=48, role="math")
+    plate.text(630, 227, f'{current["upper"]:.5f}', size=48)
     plate.line((632, 273, 919, 273), blend(WHITE, RULE, .7))
     plate.text(632, 304, "Allowed excess loss", "允许的额外损失", size=20)
-    plate.text(632, 348, f"{g:.3f}", size=34, role="math")
+    plate.text(632, 348, f"{g:.3f}", size=34)
     plate.line((35, 397, 926, 397), RULE)
     if final:
         comp, train, total = (data[k] for k in ("comparison_labels","final_new","total_labels"))
@@ -285,8 +280,8 @@ def interval_scene(data, final, reveal, fonts):
     return plate.finish()
 
 
-def render(data, lang, cjk, destination):
-    fonts = Fonts(lang, cjk)
+def render(data, lang, cjk, destination, font_dir):
+    fonts = Fonts(lang, cjk, font_dir)
     frames, durations = [], []
     def add(frame, duration):
         frames.append(frame)
@@ -310,7 +305,7 @@ def render(data, lang, cjk, destination):
     palette_sheet = Image.new("RGB", (WIDTH, HEIGHT*5), WHITE)
     for i, frame in enumerate([draw_scene(data, j, 1, fonts) for j in range(3)] +
                               [interval_scene(data, end, 1, fonts) for end in (False, True)]):
-        palette_sheet.paste(frame, (0,i*HEIGHT))
+        palette_sheet.paste(frame.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS), (0,i*HEIGHT))
     palette = palette_sheet.quantize(colors=240, method=Image.Quantize.MEDIANCUT)
     indexed = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     indexed[0].save(destination / f"{stem}.gif", save_all=True, append_images=indexed[1:],
@@ -320,10 +315,12 @@ def render(data, lang, cjk, destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lang", choices=("en","zh","both"), default="both")
-    parser.add_argument("--cjk-font", type=Path)
+    parser.add_argument("--font-dir", type=Path, default=Path(os.environ.get("WINDIR", "/")) / "Fonts",
+                        help="Directory containing the Windows system typefaces.")
+    parser.add_argument("--cjk-font", type=Path, help="Optional Chinese font file.")
     parser.add_argument("--output", type=Path, default=HERE)
     args = parser.parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
     path = json.loads((HERE/"path.json").read_text(encoding="utf-8"))
     for language in (("en","zh") if args.lang == "both" else (args.lang,)):
-        render(path, language, args.cjk_font, args.output)
+        render(path, language, args.cjk_font, args.output, args.font_dir)

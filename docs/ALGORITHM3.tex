@@ -19,8 +19,8 @@ Use the inputs of Algorithm~\ref{alg:full} for a fixed CV plan or Algorithm~\ref
   \State \textbf{Certify:} Select the smallest survivor $i$ with $u^{ij}\le g$ against every other survivor, if one exists.
   \State \textbf{Stop:} If a rule is selected, $\mathcal A$ is empty, or no draws remain, break.
   \State \textbf{Schedule:} Start with all surviving pairs. Later, take the first ranked rule with eligible rivals.
-  \State \textbf{Query:} Presample the scheduled pairs. Rank missing answers from the shared cache and buy each once.
-  \State \textbf{Update:} Check outer limits after purchases. Certify a survivor now or finish the batch before rescheduling.
+  \State \textbf{Query:} Presample terms for scheduled pairs. Rank missing labels and cache each purchase.
+  \State \textbf{Update:} Check outer limits as answers arrive. Certify or finish the batch before rescheduling.
 \EndWhile
 \Statex\textbf{Stage 3: Selection and final training}
 \State \textbf{Fallback:} If undecided, use exact CV or paired refits on survivors. Use all rules if $\mathcal A=\varnothing$.

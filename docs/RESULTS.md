@@ -11,6 +11,8 @@ All main real-data settings use a ridge coefficient of 1 on the mean logistic lo
 
 Relative to full annotation, LEC used 72.2%–96.0% fewer image labels and 98.1% fewer text labels across the two fixed CV plans. Both rules qualified throughout these two-rule fixed-plan comparisons. The full pools contain 24,576 image labels or 32,768 text labels. [Two-rule records](../reproduction/records/two_rule_intervals.csv)
 
+On the full-coverage image task at tolerance 0.0025, all 60 projected-feature paths reached a batch with a nonzero working fit. On GoEmotions at 0.005, all 60 paths stopped in the first batch. Leaving a mean of 68.1 of 128 signs unresolved reduced mean purchases from 763 with complete-batch checks to 629, including the 512 final labels. [Matched complete-batch records](../reproduction/records/ledgers/fully_revealed.csv)
+
 ## Several training rules
 
 Savings compare against the least costly external comparator for the matched paths.

@@ -19,7 +19,7 @@ Excess-loss tolerance $g$, error probability $\delta$, and cumulative draw count
 \For{each inspection $N=N_1,\ldots,N_J$ with previous count $N^-$, initially zero}
   \State \textbf{Sample:} Draw independent product indices with probabilities $p_k=|a_k|/S_1$ through draw $N$.
   \State \textbf{Rank:} Use working fits from the entry cache to order purchases. Set $\varepsilon_N\gets\varepsilon_{N^-}$.
-  \State \textbf{Reveal:} Cache missing answers in this order. Let $k$ count known positives and $d$ unresolved draws.
+  \State \textbf{Reveal:} Cache missing answers. Let $k$ count known positives and $d$ count unresolved draws.
   \State \textbf{Enclose:} After each group of purchases use $[\ell_N(k),u_N(k+d)]$ at level $1-\delta/J$.
   \State \textbf{Refine:} If $d=0$ and only $\varepsilon_N$ prevents a choice, set $\varepsilon_N\gets\min\{\varepsilon_{N^-},\,B^{-1}\sum_b B_b(\mathcal C_N)\}$.
   \State \textbf{Widen:} Form $I_N$ from these limits and $\varepsilon_N$ by \eqref{eq:interval}.

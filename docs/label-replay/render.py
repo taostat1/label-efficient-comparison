@@ -17,7 +17,6 @@ TEXT = "#000000"
 INK = "#263740"
 GRAY = "#58656C"
 RULE = "#AAB3B6"
-SLATE = "#325370"
 TEAL = "#185A54"
 TEAL_WASH = "#E2ECE8"
 AMBER = "#E3B769"
@@ -92,7 +91,7 @@ class Plate:
         tag = f"Draw {number:,}" if kind == "draw" else f"Inspection at {number:,} draws"
         tag_zh = f"第 {number:,} 次抽样" if kind == "draw" else f"累计 {number:,} 次抽样"
         self.text(926, 27, tag, tag_zh, size=19, anchor="rm")
-        self.line((34, 49, 926, 49), SLATE, 1.25)
+        self.line((34, 49, 926, 49), TEAL, 1.25)
         self.text(33, 88, *title, size=33, role="semibold")
         self.text(35, 130, *subtitle, size=21)
         self.line((602, 164, 602, 373), blend(WHITE, RULE, .66))
@@ -120,9 +119,9 @@ def draw_cache(plate, data, selected, reveal):
     lookup = {(item["image"], item["attribute"]): item for item in data["labels"]}
     left, split, right, top, row_h = 35, 164, 567, 194, 44
     cell_w = (right - split) / len(data["attributes"])
-    plate.rect((left, 158, right, top), blend(WHITE, SLATE, .085))
-    plate.line((left, 158, right, 158), SLATE)
-    plate.line((left, top, right, top), SLATE)
+    plate.rect((left, 158, right, top), blend(WHITE, TEAL, .085))
+    plate.line((left, 158, right, 158), TEAL)
+    plate.line((left, top, right, top), TEAL)
     plate.text(52, 176, "Image", "图像", size=19, role="semibold")
     for col, attr in enumerate(data["attributes"]):
         center = split + (col + .5)*cell_w
@@ -139,8 +138,8 @@ def draw_cache(plate, data, selected, reveal):
             new = active and item["first_draw"] == n
             cx, cy = x+cell_w/2, y+row_h/2
             if active:
-                fill = blend(WHITE, AMBER, reveal) if new else blend(WHITE, SLATE, .1)
-                edge = INK if new else SLATE
+                fill = blend(WHITE, AMBER, reveal) if new else TEAL_WASH
+                edge = INK if new else TEAL
                 plate.rect((x+6, y+4, x+cell_w-6, y+row_h-4), fill, edge, 1.5)
             if present and (not new or reveal >= .55):
                 answer = ("Yes", "有") if item["value"] else ("No", "无")
@@ -174,7 +173,7 @@ def draw_scene(data, index, reveal, fonts):
     plate.line((35, 397, 926, 397), RULE)
     for x, fill, edge, en, zh in [
         (36, AMBER, INK, "Bought now", "本次新购"),
-        (222, blend(WHITE, SLATE, .1), SLATE, "Reused now", "本次复用")]:
+        (222, TEAL_WASH, TEAL, "Reused now", "本次复用")]:
         plate.rect((x, 417, x+18, 435), fill, edge, 1.3)
         plate.text(x+28, 426, en, zh, size=18)
     plate.text(414, 426, "?", size=20)
@@ -197,9 +196,9 @@ def weighted_scene(data, reveal, fonts):
     def x(value):
         return left + (right-left)*value
     for i, (a, b) in enumerate(zip(strip["edges"], strip["edges"][1:])):
-        background = blend(WHITE, SLATE, .08 if i % 2 == 0 else .15)
-        tint = blend(background, SLATE, reveal) if i == strip["selected"] else background
-        plate.rect((x(a), top, x(b), bottom), tint, SLATE)
+        background = blend(WHITE, TEAL, .08 if i % 2 == 0 else .15)
+        tint = blend(background, TEAL, reveal) if i == strip["selected"] else background
+        plate.rect((x(a), top, x(b), bottom), tint, TEAL)
     mark = x(strip["point"])
     tip = top-5-19*(1-reveal)
     plate.line((mark, tip-21, mark, tip-4), INK, 1.8)

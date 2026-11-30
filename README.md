@@ -11,7 +11,7 @@ Which labels do two training rules need before we can choose between them? Label
   <img src="docs/label-replay/label-purchases.gif" width="960" alt="LEC samples weighted label pairs on ADE20K. Three draws buy two, one and zero new labels. At 4,096 draws the upper loss-gap endpoint reaches 0.00226 and certifies rule A.">
 </picture>
 
-Follow the *person* label for image 1326 through three selected draws from one ADE20K run. Amber marks a new purchase. A blue outline marks an answer reused in the current pair.
+Follow the *person* label for image 1326 through three selected draws from one ADE20K run. Amber marks a new purchase. A teal outline marks an answer reused in the current pair.
 
 <details>
 <summary>Read the replay at your own pace</summary>

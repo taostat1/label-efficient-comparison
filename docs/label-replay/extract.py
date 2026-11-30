@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 RECORDS = HERE.parents[1] / "reproduction" / "records" / "two_rule_intervals.csv"
 ATTRIBUTES = ("building", "sky", "tree", "road", "person", "car")
 ILLUSTRATED_DRAWS = (702, 735, 1672)
+CONSECUTIVE_DRAWS = range(789, 793)
 
 
 def extract(features, labels, schedule):
@@ -45,13 +46,20 @@ def extract(features, labels, schedule):
     points = rng.random(result["draws"])
     cdf = prepared.proposal["cdf"]
     terms = np.searchsorted(cdf, points, side="right")
-    first_draw, draws = {}, []
+    first_draw, draws, consecutive = {}, [], []
     for n, term in enumerate(terms, 1):
         pair = [int(prepared.polynomial[side][term]) for side in ("left", "right")]
         for key in pair:
             first_draw.setdefault(key, n)
         if n in ILLUSTRATED_DRAWS:
             draws.append({"n": n, "pair": pair})
+        if n in CONSECUTIVE_DRAWS:
+            consecutive.append({
+                "n": n, "pair": pair,
+                "values": [int(y.flat[key]) for key in pair],
+                "first_draws": [first_draw[key] for key in pair],
+                "total_labels": len(first_draw),
+            })
     assert len(first_draw) == result["comparison_labels"]
 
     # Include the small window of the cache actually drawn in the animation.
@@ -80,6 +88,7 @@ def extract(features, labels, schedule):
         "image_indexing": "One-based positions in the sampled pool",
         "images": images, "attributes": [ATTRIBUTES[c] for c in attrs],
         "labels": visible, "draws": draws,
+        "coordinate_attributes": ATTRIBUTES, "consecutive_draws": consecutive,
         "weighted_draw": {"edges": edges.tolist(), "point": float(point), "selected": 2},
         "inspections": [{k: row[k] for k in ("draws", "lower", "upper", "labels", "choice")}
                         for row in result["history"]],

@@ -20,9 +20,10 @@ Follow the *person* label for image 1326 through three selected draws from one A
 |---:|---|---:|
 | 702 | A random draw selects the person labels on images 1326 and 3703. Both answers are missing. | 2 |
 | 735 | The same person label on 1326 pairs with the tree label on 2653. Only the tree answer is missing. | 1 |
+| 789–792 | Four consecutive draws add four products. Draw 791 buys the car label on image 1781 and the person label on image 3215. | 2 per draw |
 | 1,672 | The person label on 1326 pairs with the car label on 1781, first bought at draw 791. This product enters the estimate using two cached answers. | 0 |
 
-The animation skips intervening draws. The implementation requests missing labels in batches. At 2,048 draws the upper endpoint of the loss difference is 0.00607. At 4,096 draws it is 0.00226, below the tolerance of 0.005. LEC chooses A. Its 6,949 comparison labels and 575 additional final-training labels total 7,524 distinct purchases. [Replay data](docs/label-replay/path.json) · [Experimental record](reproduction/records/two_rule_intervals.csv)
+The replay shows selected draws in order. Within each batch, the first draw to request a label gets credit for its purchase. At 2,048 draws the upper endpoint of the loss difference is 0.00607. At 4,096 draws it is 0.00226, below the tolerance of 0.005. LEC chooses A. Its 6,949 comparison labels and 575 additional final-training labels total 7,524 distinct purchases. [Replay data](docs/label-replay/path.json) · [Experimental record](reproduction/records/two_rule_intervals.csv)
 
 </details>
 
@@ -67,3 +68,7 @@ python reproduction/verify_simulation.py --rerun
 ```
 
 The first command checks recorded intervals and decisions. The second rebuilds the numerical tables and Figure 3. The third runs the four-rule simulation from its seeds and checks each path against its recorded result. The [reproduction guide](reproduction/README.md) gives the data requirements for real-data refits. See the [results](docs/RESULTS.md) for the coverage and label-cost summaries.
+
+## Citation
+
+*Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees*. Manuscript, November 30, 2026.

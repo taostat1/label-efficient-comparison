@@ -71,6 +71,80 @@
       ]
     }
   ],
+  "coordinate_attributes": [
+    "building",
+    "sky",
+    "tree",
+    "road",
+    "person",
+    "car"
+  ],
+  "consecutive_draws": [
+    {
+      "n": 789,
+      "pair": [
+        864,
+        22005
+      ],
+      "values": [
+        1,
+        0
+      ],
+      "first_draws": [
+        789,
+        789
+      ],
+      "total_labels": 1527
+    },
+    {
+      "n": 790,
+      "pair": [
+        5280,
+        12377
+      ],
+      "values": [
+        0,
+        0
+      ],
+      "first_draws": [
+        790,
+        790
+      ],
+      "total_labels": 1529
+    },
+    {
+      "n": 791,
+      "pair": [
+        10685,
+        19288
+      ],
+      "values": [
+        1,
+        1
+      ],
+      "first_draws": [
+        791,
+        791
+      ],
+      "total_labels": 1531
+    },
+    {
+      "n": 792,
+      "pair": [
+        4238,
+        18878
+      ],
+      "values": [
+        0,
+        1
+      ],
+      "first_draws": [
+        792,
+        792
+      ],
+      "total_labels": 1533
+    }
+  ],
   "weighted_draw": {
     "edges": [
       0.0,

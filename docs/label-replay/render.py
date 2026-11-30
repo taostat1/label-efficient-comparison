@@ -84,7 +84,7 @@ class Plate:
         box = (x-radius, y-radius, x+radius, y+radius)
         self.draw.ellipse(tuple(round(c*SCALE) for c in box), fill=color)
 
-    def header(self, number, kind, title, subtitle):
+    def header(self, number, kind, title, subtitle, *, divider=True):
         self.text(34, 27, "ADE20K", size=20, role="semibold")
         self.line((134, 18, 134, 36), RULE)
         self.text(148, 27, "Fixed cross-validation", "固定交叉验证", size=19)
@@ -94,7 +94,8 @@ class Plate:
         self.line((34, 49, 926, 49), TEAL, 1.25)
         self.text(33, 88, *title, size=33, role="semibold")
         self.text(35, 130, *subtitle, size=21)
-        self.line((602, 164, 602, 373), blend(WHITE, RULE, .66))
+        if divider:
+            self.line((602, 164, 602, 373), blend(WHITE, RULE, .66))
 
     def finish(self):
         return self.image.resize((WIDTH*PIXEL_RATIO, HEIGHT*PIXEL_RATIO), Image.Resampling.LANCZOS)
@@ -111,7 +112,8 @@ DRAW_NOTES = [
     ("The car label was bought at draw 791. This pair still contributes to the loss-gap estimate.",
      "“汽车”标签已在第 791 次抽样时购得。这对标签的乘积仍计入损失差估计。"),
 ]
-ATTRS = {"person": ("Person", "行人"), "tree": ("Tree", "树木"), "car": ("Car", "汽车")}
+ATTRS = {"building": ("Building", "建筑"), "sky": ("Sky", "天空"), "tree": ("Tree", "树木"),
+         "road": ("Road", "道路"), "person": ("Person", "行人"), "car": ("Car", "汽车")}
 
 
 def draw_cache(plate, data, selected, reveal):
@@ -221,6 +223,45 @@ def weighted_scene(data, reveal, fonts):
     return plate.finish()
 
 
+def consecutive_scene(data, count, fonts):
+    rows = data["consecutive_draws"][:count]
+    plate = Plate(fonts.lang, fonts)
+    plate.header(rows[-1]["n"], "draw",
+                 ("Four consecutive draws", "连续四次抽样"),
+                 ("Each row adds one signed product to the comparison.",
+                  "每抽中一对标签，就用两个答案计算一个乘积。"), divider=False)
+    plate.rect((35, 156, 925, 192), blend(WHITE, TEAL, .085))
+    plate.line((35, 192, 925, 192), TEAL)
+    for x, en, zh in [(45, "Draw", "抽样"), (144, "First label", "第一个标签"),
+                      (397, "Second label", "第二个标签"), (672, "Product", "乘积"),
+                      (802, "Cache size", "已购标签数")]:
+        plate.text(x, 174, en, zh, size=19, role="semibold")
+    for i, row in enumerate(rows):
+        y = 216 + 44*i
+        current = i == len(rows)-1
+        plate.text(45, y, str(row["n"]), size=21, role="semibold" if current else "regular")
+        for x, key, first in zip((144, 397), row["pair"], row["first_draws"]):
+            attributes = data["coordinate_attributes"]
+            image, attr = divmod(key, len(attributes))
+            en, zh = ATTRS[attributes[attr]]
+            if current:
+                plate.rect((x-5, y-16, x+210, y+16),
+                           AMBER if first == row["n"] else TEAL_WASH)
+            plate.text(x+2, y, f"{image+1} · {en}", f"图 {image+1} · {zh}", size=20)
+        signs = [2*v-1 for v in row["values"]]
+        plate.text(672, y, "+1" if signs[0]*signs[1] == 1 else "−1", size=21)
+        plate.text(802, y, f'{row["total_labels"]:,}', size=21)
+        plate.line((35, y+21, 925, y+21), blend(WHITE, RULE, .64))
+    plate.line((35, 397, 925, 397), RULE)
+    if rows[-1]["n"] >= 791:
+        plate.text(36, 426, "Draw 791 buys the car label for image 1781. Watch for it at draw 1,672.",
+                   "第 791 次买到图 1781 的“汽车”标签。留意第 1,672 次怎样复用它。", size=20)
+    else:
+        plate.text(36, 426, "Amber marks a new label. Each answer stays in the cache.",
+                   "琥珀色标出刚买的标签。每个答案都会存入缓存。", size=20)
+    return plate.finish()
+
+
 def interval_scene(data, final, reveal, fonts):
     plate = Plate(fonts.lang, fonts)
     rows = data["inspections"][-3:]
@@ -288,6 +329,9 @@ def render(data, lang, cjk, destination, font_dir):
     for reveal, duration in ((.25, 200), (.65, 160), (1, 3200)):
         add(weighted_scene(data, reveal, fonts), duration)
     for index in range(len(data["draws"])):
+        if index == 2:
+            for count in range(1, len(data["consecutive_draws"])+1):
+                add(consecutive_scene(data, count, fonts), 2400 if count >= 3 else 1600)
         add(draw_scene(data, index, 0, fonts), 950 if index < 2 else 450)
         if index < 2:
             for reveal in (.2, .4, .6, .8):

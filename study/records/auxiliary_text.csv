@@ -1,0 +1,4 @@
+mode,domain,pool,panel,k,initial,first,paid,unpaid,different,max_error
+pop,text,1,0,0,5240,9354,11059,9421,0,0.0
+pop,text,2,0,0,5232,9348,11059,9421,0,0.0
+pop,text,3,0,0,5240,9354,11059,9421,0,0.0

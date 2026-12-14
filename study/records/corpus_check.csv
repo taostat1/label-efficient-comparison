@@ -1,0 +1,13 @@
+domain,target,pool,objects,labels,different
+text,fixed,1,1024,8192,0
+text,fixed,2,1024,8192,0
+text,population,0,2560,20480,0
+text,population,1,2560,20480,0
+text,population,2,2560,20480,0
+text,population,3,2560,20480,0
+image,fixed,1,1024,6144,0
+image,fixed,2,1024,6144,0
+image,population,0,2560,15360,0
+image,population,1,2560,15360,0
+image,population,2,2560,15360,0
+image,population,3,2560,15360,0

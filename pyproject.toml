@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "which-labels-logistic"
-version = "0.6.0"
-description = "Label-Efficient Comparison (LEC) of shared logistic models with finite-sample guarantees"
+version = "1.0.0"
+description = "Label-efficient joint model selection and regularization with finite-sample guarantees"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "scipy>=1.10"]
@@ -15,10 +15,13 @@ Repository = "https://github.com/taostat1/label-efficient-comparison"
 Documentation = "https://github.com/taostat1/label-efficient-comparison/blob/main/docs/ALGORITHM.md"
 
 [project.optional-dependencies]
-reproduce = ["scikit-learn>=1.2", "matplotlib>=3.7", "mpmath>=1.3"]
+intervals = ["python-flint>=0.9"]
+replay = ["Pillow>=10"]
+reproduce = ["cloudpickle>=3", "scikit-learn>=1.2", "matplotlib>=3.7", "mpmath>=1.3"]
 
 [project.scripts]
 whichlabels-demo = "whichlabels.demo:main"
+lec-joint = "whichlabels.joint_demo:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

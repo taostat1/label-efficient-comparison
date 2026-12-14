@@ -1,45 +1,66 @@
-# Algorithm 2 · Population risk
+# Population risk on a finite pool
 
-Algorithm 2 compares two training rules by expected test loss over random training sets of a prescribed size. The [reproduction guide](../reproduction/README.md#fixed-cross-validation-and-population-risk) links the two-rule implementation, native-image replay and independent audit estimates. The installable [fixed-plan API](ALGORITHM.md) implements Algorithm 1.
+[Shared decision rule](ALGORITHM.md) · [Algorithm 2](ALGORITHM2.tex) · [Evidence and levels](SCOPE.md) · [Reproduction](REPRODUCING.md)
 
-At batch entry the cache and the sampling law are fixed. A working fit ranks the missing answers. Evaluate the increasing betting factors at each block’s smallest possible contribution and the decreasing factors at its largest. A surviving endpoint certifies the same choice for every completion. For several rules, the survivor set and scheduled pairs stay fixed throughout this test.
+A training sample contains $n$ independent draws with replacement from a fixed training pool. A draw brings all attributes of the object into the fit. The mean test loss on the paid panel is then averaged over this training distribution. Each label has one unknown value shared across every occurrence.
 
-## Target and initialization
+## Turning a prediction error into a number
 
-For training law P, test law Q, and training size n,
+Let $\widetilde s_i$ be the sign used for a missing training label and $e_i=(1-\widetilde s_i s_i)/2$. Once a label is purchased, its error indicator becomes known. Given the count condition $\sum_i e_i\le m_0$, we require a one-sided bound for each rival $b$,
 
-$$R_j(n)=\mathbb E_{S\sim P^n}\mathbb E_{W\sim Q}\ell_j(\widehat\theta_j(S);W),\qquad\Delta_n=R_A(n)-R_B(n).$$
+$$
+L_a-L_b\le c_b+\sum_i w_{bi} e_i,\qquad w_{bi}\ge0 .
+$$
 
-Training draws are independent, and test draws are independent of training. Attributes on one object may be dependent. For the finite-pool experiments, P and Q are the fixed complete empirical laws, sampled with replacement. Conditioning on the acquired-label history does not redefine this target.
+The unobserved signs remain fixed throughout the calculation. A fresh design draw uses the filled table to fit the logistic rule. Subtracting the two training equations gives an exact relation between a change in a label and the resulting logit changes. The scalar and matrix checks in Proposition 1 bound the signed test loss. Repeated occurrences of a position share one error indicator.
 
-The zero anchors need **no pilot or calibration labels**. If the public interval supports a choice, LEC proceeds to final training. Every unresolved comparison starts querying, including when the initial approximation bound is at least the tolerance. New blocks can establish a sufficiently large loss difference even if the approximation bound stays wide.
+The sign of the direction determines whether the calculation bounds the proposal's test loss or the negative of a rival's loss. The comparison adds the two upper bounds. The practical implementation groups equal interactions across designs for selected directions and charges an upper bound on rare samples with many erroneous occurrences. The [simulation settings](../study/settings) fix the design counts, occurrence limits and coefficient searches for each direction.
 
-The paired prediction-space bound compares the errors on common test rows. It applies to equal and unequal feature widths. Averaging the block bounds over the training and test laws controls the error in the population loss difference. Monte Carlo integration over public designs uses a prespecified error allocation and is completed before querying.
+The algorithm also checks $\sum_i e_i<m_0+1$ as a separate row. If an observed answer matches the prediction, its possible contribution disappears. If it differs, every affected comparison charges the full corresponding weight.
 
-## Cumulative queries and interval
+## Two implementations
 
-Theorem 6 represents the approximate population risk difference through one test object and two training positions. Its coefficients use all n public training features. Each sampled product requests at most two labels.
+The [small reference](../src/whichlabels/population.py) averages the untruncated design bounds using interval arithmetic. The [interval checker](../src/whichlabels/interval_certificate.py) covers complete scalar intervals and validates positive definiteness by a congruence test. It falls back to a deterministic loss cap on an inconclusive design. This version is suitable for inspecting the mathematics on small examples.
 
-On a fresh independent feature block, substitute cached labels exactly and collect the remaining polynomial. For known constant c_t and remaining coefficients a_(t,k),
+The [batched study implementation](../study/simulation/training.py) uses [training equations](../study/simulation/lec_training.py) and a [design reduction](../study/simulation/reduction.py). It uses double precision with residual checks, multiple occurrence limits and a separate bound for the omitted tail. The numerical checks in [PROOF_AUDIT.md](PROOF_AUDIT.md) distinguish the tested layers.
 
-$$Z_t=c_t+\frac{a_{t,K}\psi_{t,K}}{p_{t,K}},\qquad p_{t,k}\propto|a_{t,k}|.$$
+## Running the small example
 
-If no terms remain, use c_t. Averaging over the query and fresh block gives E(Z_t | history) = mu, the same approximate risk mean at every step. A public envelope bounds |Z_t| <= M even after cache substitution.
+```sh
+python -m pip install -e ".[intervals]"
+python -m whichlabels.joint_demo --population
+```
 
-Algorithm 1 has fixed two-point contributions, enabling cumulative Clopper–Pearson intervals. Algorithm 2 has changing contribution magnitudes and uses cumulative **bounded-mean betting**. For fixed fractions c in G,
+The example has two encoders, penalties .25 and 1, a pilot of four training objects, a paid test panel of twelve and a tolerance of .25. It fixes the proposal before taking 96 design draws per direction. It illustrates the sign conversion and the common audit. The paper experiments use the larger grid and a tolerance of .05.
 
-$$K_N^\pm(m)=\frac1{|G|}\sum_{c\in G}\prod_{t=1}^N\left(1\pm\frac{c(Z_t-m)}{M\pm m}\right),\qquad -M<m<M.$$
+## Input for the batched calculation
 
-For an unresolved block, let $z_t^-$ and $z_t^+$ be the smallest and largest compatible values of $Z_t$. Evaluate the positive capital at the lower values and the negative capital at the upper values. Retain means for which both scores are at most $2/\delta_s$, and intersect with the previous interval to obtain $J_N$. Completed blocks contribute their observed values to both scores. When $M=0$, the mean is zero. [Batch implementation](../src/whichlabels/_batch_buy.py)
+Create an NPZ with numeric arrays. Rows 0 through 2,047 are training objects. The last 512 objects form the paid test panel. Attribute positions are flattened in object-major order. The input contains only purchased signs and predictions.
 
-For a known finite pool, acquired labels restrict feasible completions. At full reveal, if only the approximation allowance prevents a choice, the method tightens it using the cache. Each bound covers all compatible completions, so the running minimum $\varepsilon_N$ remains valid after adaptive purchases. The exact-risk interval is
+| Field | Contents |
+|---|---|
+| `small`, `base`, `large` | 2,560 encoder outputs of widths 384, 768 and 1,024 |
+| `small_attr`, `base_attr`, `large_attr` | One attribute code per row at the corresponding width |
+| `paid` | A vector of length $2560r$ with signed answers and zero at missing training positions |
+| `pred` | One predicted sign in $\{-1,1\}$ per missing position, ordered by increasing flat index |
+| `err` | One estimated probability of prediction error in the same order |
 
-$$I_N=[\inf J_N-\varepsilon_N,\ \sup J_N+\varepsilon_N].$$
+On ADE20K, the six attributes are building, sky, tree, road, person and car. Their [codes](../study/simulation/image_signs.csv) are random sign vectors. On GoEmotions the eight attributes are admiration, amusement, anger, approval, curiosity, gratitude, joy and sadness. Their codes are unit-normalized text embeddings of the corresponding emotion descriptions. [Feature construction](../study/simulation/feature_map.py) normalizes each object vector, applies the attribute codes, adds attribute offsets and bounds the row norms by one.
 
-An upper endpoint at most g supports A. A lower endpoint at least −g supports B. An empty betting intersection supports neither choice, so the scheduled batches continue. A comparison still open at the query cap passes to independent paired refits with their own error allocation and numerical-error correction. If the refit budget expires without a decision, LEC reports unresolved. Final training on a new sample reuses all labels already acquired.
+The [opening procedure](../study/simulation/AUXILIARY.md) records every queried position. For the study, the paid training set includes both pilot samples and both final samples. Images also use a uniform sample of 180 training objects. We buy the most uncertain 21% of remaining image answers or 27% of text answers. We refit the auxiliary predictor and continue to a total of 7,066 unpaid image positions or 9,421 unpaid text positions. The error-count limits are 33 and 62. Exploratory training draws propose a combination. The settings must match the resulting proposal and be fixed before the design draws used for certification.
 
-Theorems 4 and 5 bound the mean approximation error and its cache refinement. Theorem 6 gives the unbiased block contribution. The two directional betting scores and the fallback are specified in [Algorithm 2](ALGORITHM2.tex).
+```sh
+python -m pip install -e ".[reproduce]"
+python -m pip install torch
+python study/simulation/training.py inputs/image_pop.npz study/settings/image_1_2.csv build/image --domain image --device cpu
+```
 
-## Experimental records
+This command needs the local input just described. The settings name identifies the domain, pool and grid size. Pool 0 is the initial comparison. In an initial three-encoder file, remove the eleven Large challenger rows to recover its two-encoder schedule. The first row gives the positive direction. The others give one negative direction each. Use a clean output directory for each configuration. The program can reuse completed directions from an interrupted run with identical inputs and settings. The output `rows.npz` contains only the row parameters needed for [the decision](../study/decision.py).
 
-The [path records](../reproduction/records/two_rule_intervals.csv) include the final interval, the independent audit estimate and its Monte Carlo standard error. They distinguish projected features from native image features. The [results summary](RESULTS.md) gives interval agreement and tolerance counts.
+The search on image pool 1 uses more simulated designs and multiplier iterations than the searches on the other five additional pools. Simulation affects the bound and computing time. Only a request for a missing answer adds to the label bill.
+
+To reproduce a selection, use [the purchase command](REPRODUCING.md#run-one-audit-from-the-fitted-rows) on the rows and the original opening file.
+
+## Completing a comparison
+
+At $\delta=.05$ each sign direction has design allowance .006. The loss rows use .037, the count row .049 and the fallback .001. The initial test and training purchases are charged even when a comparison needs no further answers. If the audit fails, buy the remaining answers and use new training draws. [`population_fallback`](../src/whichlabels/joint.py) takes their full-panel loss matrix and a prespecified upper bound for each rule. It returns no choice if no entry passes. The simulation used to evaluate a reported choice stays independent of this procedure.

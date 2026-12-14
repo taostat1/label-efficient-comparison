@@ -1,35 +1,24 @@
-\begin{algorithm}[!htbp]
-\caption{Label-Efficient Comparison (LEC) for Population Risk}\label{alg:population}
-\small
-\renewcommand{\algorithmicrequire}{\textbf{Input:}}
-\renewcommand{\algorithmicensure}{\textbf{Output:}}
-\renewcommand{\algorithmiccomment}[1]{\hfill\textnormal{\# #1}}
+\begin{algorithm}[tb]
+\caption{Label-Efficient Comparison for population risk}\label{alg:population}
+\algstart
+\noindent\emph{An asterisk marks the steps specific to population risk.}
 \begin{algorithmic}[1]
-\Require \begin{tabular}[t]{@{}l@{}}
-Training and test laws $P,Q$ with public features $Z_A,Z_B$, training size $n$, ridge penalty $\lambda$.\\
-Tolerance $g$, error limit $\delta$, betting fractions $\mathcal G$, query grid, and caps for queries and refits.\\
-Allocate $\delta_c+\delta_s+\delta_r\le\delta$ to feature bounds, queries, and paired refits, respectively.
-\end{tabular}
-\Statex\textbf{Decision:} $\Delta_n$ is $A$'s risk minus $B$'s. Interval $I$ supports $A$ if $\sup I\le g$ and $B$ if $\inf I\ge-g$.
-\Statex\textbf{Stage 1: Label-free preparation}
-\State \textbf{Initialize:} Start both Newton steps at zero and set the object--attribute cache $\mathcal C\gets\varnothing$.
-\State \textbf{Bound:} Obtain a public range $|Z_t|\le M$ and a bound $|\mu-\Delta_n|\le\varepsilon_0$ for the common mean $\mu$.
-\State \textbf{Check:} Set $J_0\gets[-M,M]$, $I_0\gets[-M-\varepsilon_0,M+\varepsilon_0]$. If $I_0$ supports a rule, go to Stage 3.
-\Statex\textbf{Stage 2: Sequential label queries}
-\For{each inspection at $N$ blocks with previous count $N^-$, initially zero}
-  \State \textbf{Sample:} Draw independent blocks of $n$ objects from $P$ and one from $Q$. Set $\varepsilon_N\gets\varepsilon_{N^-}$.
-  \State \textbf{Query:} Presample one term per block. Rank purchases with working fits. Track $Z_t\in[z_t^-,z_t^+]$.
-  \State \textbf{Bet:} Evaluate $K_N^+(m)$ on the lower completions and $K_N^-(m)$ on the upper completions.
-  \State \textbf{Retain:} Keep in $J_N$ the means in $J_{N^-}$ with both scores $\le 2/\delta_s$. \Comment{bounded mean}
-  \State \textbf{Refine:} If only $\varepsilon_N$ blocks a choice at full reveal, tighten it with the finite-pool cache bound.
-  \State \textbf{Widen:} Set $I_N\gets[\inf J_N-\varepsilon_N,\sup J_N+\varepsilon_N]$ if $J_N\ne\varnothing$, else $I_N\gets\mathbb R$.
-  \State \textbf{Stop:} If $I_N$ supports a rule, stop. Otherwise reveal more signs or start the next batch.
-\EndFor
-\Statex\textbf{Stage 3: Selection and final training}
-\State \textbf{Refit:} If undecided at the query cap, update $I$ using independent paired refits at level $\delta_r$.
-\State \textbf{Report:} If still undecided at the refit cap, return \textsc{Unresolved} and $|\mathcal C|$.
-\State \textbf{Select:} Choose a rule $j$ supported by the latest $I$, taking $A$ if both qualify.
-\State \textbf{Fit:} Buy missing labels for a new size-$n$ sample from $P$ and fit $j$. \Comment{independent final sample}
-\Ensure Decision $(j,I)$ or \textsc{Unresolved}, and distinct labels purchased $|\mathcal C|$.
+\State Set the error allowances and review times. Buy the pilot labels.
+\State $\ast$ Buy the test panel and initial training labels. Predict the missing training signs.
+\State Propose one combination $a$ using predicted losses over the full grid.
+\Repeat
+ \State $\ast$ Use fresh training draws to form \eqref{eq:price} for every rival. Include the error count.
+ \State Set each $E_l=1$. Apply \eqref{eq:completion}. Compute \eqref{eq:allocation} on the open rows.
+ \While{a row is open and another query is allowed}
+  \State Draw one position. Buy its sign and update all open rows by \eqref{eq:factor}.
+  \State Close each row with $E_l\ge1/\alpha_l$ or satisfying \eqref{eq:completion}.
+  \If{a row is open and a review finds a predicted improvement above $g/2$}
+   \State Replace $a$, keep the purchased labels and exit the inner loop.
+  \EndIf
+ \EndWhile
+\Until{the attempt ends without a replacement}
+\State $\ast$ If all rows pass, choose $a$. Otherwise use the independent check in Appendix~\ref{app:fallback}.
+\State For a choice, buy the missing labels in $\cF$ and fit the selected rule.
 \end{algorithmic}
+\algend
 \end{algorithm}

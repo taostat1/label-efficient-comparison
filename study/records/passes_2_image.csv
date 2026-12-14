@@ -1,0 +1,9 @@
+target,domain,k,pool,panel,stream,queries,precision,deterministic,evidence
+pop,image,2,2,1,1,1944,128,0,10
+pop,image,2,2,1,2,1979,128,0,10
+pop,image,2,2,2,1,1866,128,0,10
+pop,image,2,2,2,2,2898,128,0,10
+pop,image,3,2,1,1,1863,128,0,15
+pop,image,3,2,1,2,1985,128,0,15
+pop,image,3,2,2,1,1874,128,0,15
+pop,image,3,2,2,2,2938,128,0,15

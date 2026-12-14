@@ -1,62 +1,76 @@
-# 用少量标签比较共享 logistic 训练规则
+# 具有有限样本保证的标签高效模型选择与正则化
 
-[English](README.md) · [三种算法及其适用场景](docs/ALGORITHM_ZH.md)
+[English](README.md) · [算法说明](docs/ALGORITHM_ZH.md) · [实验结果](docs/RESULTS.md) · [复现指南](docs/REPRODUCING.md)
 
-同一批图像、同一组待预测属性，两种冻结编码器各自配一个分类器。要知道哪条训练规则的验证损失足够低，通常得先为每个划分收齐训练和验证标签。LEC 直接估计两条规则的损失差。它按权重预抽标签乘积，用已买到的训练答案更新工作系数，优先购买最有助于决策的缺失标签。区间计入还未揭晓的乘积。累计区间一旦支持选择，就为选中的规则完成最终训练。
+一个标签回答一个对象的一个属性问题。一张图像中可能同时出现道路、汽车和行人。确认道路是否存在后，另外两个属性仍可暂时留空。
 
-## 看 LEC 如何选择要买的标签
+LEC 利用已购标签预测缺失的答案。它先提出一个编码器与岭惩罚系数的组合，再把这个组合与网格中的**所有其他组合**逐一比较。每次只买一个答案，所有用到它的比较都随之更新。一旦证据足以支持一个选择，算法就停止购买。
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/label-replay/label-purchases.zh-CN.png">
-  <img src="docs/label-replay/label-purchases.zh-CN.gif" width="960" alt="三次抽样分别新购两个、一个和零个标签，随后按累计区间选择规则。">
-</picture>
-
-跟踪 ADE20K 图 1301 的“行人”标签。动画先按抽签顺序回放已完成的乘积，展示缓存如何复用答案。最后两次检查按实际购买顺序展示，说明部分符号仍未知时为什么已经可以停止。
+[![固定交叉验证中的一次选择。22 个组合共享一份标签记录。](docs/joint-replay/audit.zh-CN.gif)](docs/joint-replay/path.json)
 
 <details>
-<summary>逐步查看这条路径</summary>
+<summary>逐步查看动画中的选择过程</summary>
 
-| 抽样次数 | 标签对 | 新购数 |
-|---:|---|---:|
-| 933 | 图 1301 的“行人”、图 3622 的“建筑” | 2 |
-| 1,283 | 图 39 的“行人”、图 1301 的“行人” | 1 |
-| 2,824 | 图 1301 的“行人”、图 2713 的“汽车” | 0 |
+这次模拟包含两个编码器、十一个惩罚系数和四个属性。试点为两个编码器推荐的惩罚系数都是 .01。根据预测损失，LEC 提名编码器 A 与 .001 的组合。全部 22 个组合都参与正式比较。
 
-预抽的 8,192 个乘积中还有 76 个符号未知时，A 减 B 的损失差置信区间为 [−0.00238, 0.00271]。区间下端高于 −0.0025，足以认证 B 满足容忍度。比较时购买 11,733 个标签，最终训练再买 392 个，共 12,125 个。 [回放数据](docs/label-replay/path.json) · [实验记录](reproduction/records/two_rule_intervals.csv)
+| 阶段 | 发生了什么 |
+|---|---|
+| 拟合 | 五个划分的训练集共用 320 个标签，已包含试点的 40 个标签和最终训练所需的全部标签。 |
+| 开始核查 | 对于 21 个对手中的 4 个，缺失标签无论取什么值，提名组合的损失都在容忍度内。 |
+| 第 14 次 | 第 1,791 个对象的第一个属性得到确认，又有 13 项比较同时通过。 |
+| 第 19 次 | 模型预测第 812 个对象具有第三个属性的概率为 .65。实际答案是“否”，核查采用真实答案。 |
+| 第 22 次 | 最后一项比较通过。最终训练复用已购标签。 |
+
+总计购买 342 个标签，完整标签表有 8,192 个。事后用完整表算出的损失比最优组合高 .00238，低于容忍度 .05。[抽样记录](docs/joint-replay/path.json) · [静态图](docs/joint-replay/audit.zh-CN.png)
 
 </details>
 
-## 三种算法
+## 运行示例
 
-| 你要回答的问题 | 对应算法 | 实现 |
+在仓库根目录使用 Python 3.10 或以上版本。
+
+```sh
+python -m pip install -e .
+python -m whichlabels.joint_demo --trace build/fixed.json
+python -m whichlabels.joint_demo --k 3 --g .001 --review
+```
+
+第二个示例收紧了容忍度，并安排两次复核。更换提名时保留已购标签，重新累积统计证据。
+
+```sh
+python -m pip install -e ".[intervals]"
+python -m whichlabels.joint_demo --population
+```
+
+总体风险示例比较四个组合，用区间运算向外舍入，给训练标签预测错误造成的损失变化取上界。[总体风险说明](docs/POPULATION.md) 列出了图像和文本实验所需的数据与设置。
+
+## 两个目标共用一套核查规则
+
+| 目标 | 先购买的标签 | 一次预测错误对选择的影响 |
 |---|---|---|
-| 给定交叉验证划分，A 和 B 选哪个？ | 算法 1 用精确二项区间估计损失差，查询预算用尽后可补齐精确交叉验证。 | [Python 接口](src/whichlabels/api.py) |
-| 换一批训练对象再拟合，哪个规则的期望测试损失更低？ | 算法 2 用投注区间比较总体风险，各块中未揭晓的乘积也计入区间。 | [批内区间实现](src/whichlabels/_batch_buy.py) · [实验入口](reproduction/studies/run.py) |
-| 有三个或更多候选，只要选出一个合格的规则怎么办？ | 算法 3 让各对比较共用标签，把后续查询集中在仍妨碍认证的对手上。固定交叉验证和总体风险都适用。 | [查询调度](reproduction/multiple/experiments/shared_resource/pair_scheduling/policies.py) |
+| 固定交叉验证 | 各划分训练集的并集 | 用已拟合的模型精确计算验证损失差的变化。 |
+| 总体风险 | 测试面板和部分训练标签 | 用训练方程给出损失差变化的上界，再对未来训练样本取平均。 |
 
-## 跑一次固定交叉验证
+设 $a$ 表示编码器与惩罚系数的组合，$L_a$ 是目标损失，$g$ 是允许的超额损失，$\delta$ 是错误概率上限。算法控制的是作出选择且所选组合的损失超过全网格最小值 $g$ 以上的概率。
 
-在仓库根目录使用 Python 3.10 或以上版本运行：
+$$
+\Pr\left\{\text{a choice is issued and } L_{\widehat a}>\min_a L_a+g\right\}\leq\delta .
+$$
 
-```bash
-python -m pip install -e ".[reproduce]"
-python -m whichlabels.demo --relative-drop 0.005 --output demo_output
+试点给出的惩罚系数可用于衡量额外的调参成本。最终选择可以落在网格中的任何位置。固定交叉验证可以补齐标签后直接评分。总体风险在独立复核后仍可能未决。[适用范围](docs/SCOPE.md) · [数值核验](docs/PROOF_AUDIT.md)
+
+[标签成本指南](docs/PLANNING.md)介绍如何在开始核查前计算成本。预测全对时可以算出错误数核查所需的最少平均标签数，也可以按可能的错误数画出核查成本上界。需要保证每次都能选出一个组合时，还可以事先为后续选择预留标签。
+
+## 复现实验表格
+
+```sh
+python study/verify.py
+python study/tables.py study/records build/tables
+python study/simulation/run.py smoke
 ```
 
-`--relative-drop 0.005` 表示允许模型给真实标签的概率几何平均值相对下降 0.5%。在 `demo_output/summary.csv` 中查看选中的规则和计入最终训练后的标签总数，在 `demo_output/results.json` 中查看区间端点。同一对象的同一属性只计一次。接入自己的标注服务时，提供两组特征、固定划分和按需返回二元标签的函数即可。[接口示例](README.md#try-a-comparison)
-
-## 核对论文结果
-
-```bash
-python reproduction/audit.py --output build/audit
-python reproduction/tables.py --output build/tables
-python reproduction/verify_simulation.py --rerun
-```
-
-三个命令依次核对逐路径区间和决策、从实验记录重建表格与图 3、从随机种子重跑四候选模拟。固定交叉验证有精确损失差可供核对，总体风险使用独立重拟合得到的审计估计。两种口径在[结果说明](docs/RESULTS.md)中分别报告。真实数据的来源、特征文件和实验入口见[复现指南](reproduction/README.md)。
-
-完整复现从生成特征投影、对象池和划分开始。各方法共享同一设计，独立审计使用单独的抽样序列。[复现入口](reproduction/studies/run.py) · [配套划分文件](reproduction/records/designs.zip)
+前两条命令仅依赖 Python 标准库。第三条命令会重新生成小规模模拟数据，核对选择结果和购买总数。公开记录按次汇总。[复现指南](docs/REPRODUCING.md) 区分了可以直接运行的检查和需要原始数据与编码器输出的实验。
 
 ## 论文引用
 
-*Label-Efficient Comparison of Shared Logistic Models with Finite-Sample Guarantees*，2026 年 12 月 1 日稿。
+Anonymous Authors. *Label-Efficient Joint Model Selection and Regularization with Finite-Sample Guarantees*. Research manuscript. [软件和实验记录](https://github.com/taostat1/label-efficient-comparison).

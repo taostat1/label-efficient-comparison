@@ -1,0 +1,9 @@
+target,domain,pool,k,panel,order,nominee_pass,choice,opening,queries
+pop,text,1,2,1,1,1,16,11059,8773
+pop,text,1,2,1,2,1,16,11059,9007
+pop,text,1,2,2,1,1,16,11059,8525
+pop,text,1,2,2,2,1,16,11059,5043
+pop,text,1,3,1,1,1,27,11059,8620
+pop,text,1,3,1,2,1,27,11059,8822
+pop,text,1,3,2,1,1,27,11059,8346
+pop,text,1,3,2,2,1,27,11059,4552

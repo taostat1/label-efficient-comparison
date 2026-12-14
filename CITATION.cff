@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the research manuscript and link to the software when using these results."
+type: software
+title: "Label-Efficient Joint Model Selection and Regularization with Finite-Sample Guarantees"
+authors:
+  - name: Anonymous Authors
+version: "1.0.0"
+repository-code: "https://github.com/taostat1/label-efficient-comparison"
+keywords:
+  - model selection
+  - regularization
+  - sequential inference
+  - cross-validation
+  - label acquisition

@@ -1,0 +1,190 @@
+{
+  "seed": 42,
+  "combinations": 22,
+  "attributes": 4,
+  "pool": 2048,
+  "training": 320,
+  "pilot_in_training": 40,
+  "pilot_penalties": [
+    0.01,
+    0.01
+  ],
+  "nominee": [
+    0,
+    0.001
+  ],
+  "nominees": [
+    [
+      0,
+      0.001
+    ]
+  ],
+  "chosen": [
+    0,
+    0.001
+  ],
+  "additional": 22,
+  "final_extra": 0,
+  "total": 342,
+  "fallback": false,
+  "g": 0.05,
+  "delta": 0.05,
+  "excess": 0.0023823643755459534,
+  "first_passes": [
+    0,
+    0,
+    0,
+    0,
+    11,
+    22,
+    17,
+    15,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14
+  ],
+  "queries": [
+    {
+      "object": 669,
+      "attribute": 1,
+      "prediction": 0.04291972847282066,
+      "answer": 0
+    },
+    {
+      "object": 1078,
+      "attribute": 3,
+      "prediction": 0.8299366518717176,
+      "answer": 1
+    },
+    {
+      "object": 622,
+      "attribute": 1,
+      "prediction": 0.263782116545688,
+      "answer": 0
+    },
+    {
+      "object": 1065,
+      "attribute": 1,
+      "prediction": 0.263782116545688,
+      "answer": 0
+    },
+    {
+      "object": 1791,
+      "attribute": 3,
+      "prediction": 0.9367759496678532,
+      "answer": 1
+    },
+    {
+      "object": 1164,
+      "attribute": 1,
+      "prediction": 0.964188945008937,
+      "answer": 1
+    },
+    {
+      "object": 548,
+      "attribute": 2,
+      "prediction": 0.9502290630296732,
+      "answer": 1
+    },
+    {
+      "object": 452,
+      "attribute": 4,
+      "prediction": 0.9530947854181875,
+      "answer": 1
+    },
+    {
+      "object": 959,
+      "attribute": 3,
+      "prediction": 0.9524936047039232,
+      "answer": 1
+    },
+    {
+      "object": 1037,
+      "attribute": 3,
+      "prediction": 0.04671897389079749,
+      "answer": 0
+    },
+    {
+      "object": 507,
+      "attribute": 1,
+      "prediction": 0.11672193272269898,
+      "answer": 0
+    },
+    {
+      "object": 1165,
+      "attribute": 2,
+      "prediction": 0.7473603327730264,
+      "answer": 1
+    },
+    {
+      "object": 1737,
+      "attribute": 3,
+      "prediction": 0.9715422304852785,
+      "answer": 1
+    },
+    {
+      "object": 1791,
+      "attribute": 1,
+      "prediction": 0.932300182493061,
+      "answer": 1
+    },
+    {
+      "object": 891,
+      "attribute": 1,
+      "prediction": 0.8657736663029365,
+      "answer": 1
+    },
+    {
+      "object": 429,
+      "attribute": 1,
+      "prediction": 0.964188945008937,
+      "answer": 1
+    },
+    {
+      "object": 1204,
+      "attribute": 3,
+      "prediction": 0.053296769150080414,
+      "answer": 0
+    },
+    {
+      "object": 541,
+      "attribute": 4,
+      "prediction": 0.9693414726186336,
+      "answer": 1
+    },
+    {
+      "object": 812,
+      "attribute": 3,
+      "prediction": 0.6543020959104813,
+      "answer": 0
+    },
+    {
+      "object": 1519,
+      "attribute": 4,
+      "prediction": 0.8609825530831003,
+      "answer": 1
+    },
+    {
+      "object": 695,
+      "attribute": 2,
+      "prediction": 0.26695881778979236,
+      "answer": 0
+    },
+    {
+      "object": 1292,
+      "attribute": 1,
+      "prediction": 0.9642101178556465,
+      "answer": 1
+    }
+  ]
+}

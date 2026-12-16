@@ -1,24 +1,25 @@
-\begin{algorithm}[tb]
+\begin{algorithm}[!htb]
 \caption{Label-Efficient Comparison for population risk}\label{alg:population}
 \algstart
-\noindent\emph{An asterisk marks the steps specific to population risk.}
 \begin{algorithmic}[1]
-\State Set the error allowances and review times. Buy the pilot labels.
-\State $\ast$ Buy the test panel and initial training labels. Predict the missing training signs.
-\State Propose one combination $a$ using predicted losses over the full grid.
-\Repeat
- \State $\ast$ Use fresh training draws to form \eqref{eq:price} for every rival. Include the error count.
- \State Set each $E_l=1$. Apply \eqref{eq:completion}. Compute \eqref{eq:allocation} on the open rows.
- \While{a row is open and another query is allowed}
-  \State Draw one position. Buy its sign and update all open rows by \eqref{eq:factor}.
-  \State Close each row with $E_l\ge1/\alpha_l$ or satisfying \eqref{eq:completion}.
-  \If{a row is open and a review finds a predicted improvement above $g/2$}
-   \State Replace $a$, keep the purchased labels and exit the inner loop.
-  \EndIf
- \EndWhile
-\Until{the attempt ends without a replacement}
-\State $\ast$ If all rows pass, choose $a$. Otherwise use the independent check in Appendix~\ref{app:fallback}.
-\State For a choice, buy the missing labels in $\cF$ and fit the selected rule.
+\Require Features, grid $\Lambda$, both pools, training size $n$, final sample $\cF$, tolerance $g$ and error level $\delta$.
+\State \textbf{Prepare:} Set the limit in Section~\ref{sec:limit}. Obtain the labels for $\cF$ and the pilot.
+\State \textbf{Buy:} Obtain the test and initial training labels within the limit. \Comment{shared test panel}
+\State \textbf{Predict:} Impute missing training labels and estimate losses. \Comment{exploratory samples}
+\State \textbf{Propose:} Choose $a$ from the predicted losses. Keep $a$ fixed.
+\State \textbf{Plan:} Choose $m_0$ by \eqref{eq:choose-count} using common designs. \Comment{count and list costs}
+\State \textbf{Compare:} Form the count and loss rows by \eqref{eq:price} and $J$ by \eqref{eq:list}. \Comment{early verification}
+\State \textbf{Initialize:} Set each $E_l=1$. Close settled rows and compute the weights in \eqref{eq:allocation}.
+\While{a row remains open and another purchase is allowed}
+ \State \textbf{Query:} Draw a position, buy its label and update all open rows by \eqref{eq:mix}.
+ \State \textbf{Check:} Close a row if its upper bound passes or its evidence reaches $1/\alpha_l$.
+ \If{the last label in $J$ was just bought and a row remains open} \Comment{one revision}
+   \State \textbf{Revise:} Update \eqref{eq:price} with the answers in $J$ and fresh designs. \Comment{retain evidence}
+ \EndIf
+\EndWhile
+\State \textbf{Select:} Choose $a$ if all rows pass. Otherwise use the comparison in Section~\ref{sec:limit}.
+\State \textbf{Fit:} Train the selected rule on $\cF$.
+\Ensure Selected encoder and penalty, final fit and number of distinct labels bought.
 \end{algorithmic}
 \algend
 \end{algorithm}

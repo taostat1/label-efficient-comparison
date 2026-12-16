@@ -1,20 +1,19 @@
-# Choosing an encoder and a penalty
+# How one purchase checks several comparisons
 
 [Home](../README.md) · [中文](ALGORITHM_ZH.md) · [Fixed CV pseudocode](ALGORITHM1.tex) · [Population pseudocode](ALGORITHM2.tex)
 
-A comparison starts with a grid of encoders and positive ridge penalties, public feature rows, a target loss, a tolerance $g$ and an error probability $\delta$. A purchase reveals one sign $s_i=2y_i-1$. The same position always refers to the same object and attribute. A repeated occurrence in a split or in a new training sample costs nothing once its answer is known.
+An encoder and a positive ridge penalty form one rule. The pilot predicts the answers still missing. We propose a rule and check whether its loss is at most $g$ above that of **every** rival. Each object–attribute pair has one sign $s_i=2y_i-1$. All rules and splits share it.
 
-## Common steps
+| Operation | Algorithm 1, fixed CV | Algorithm 2, population risk |
+|---|---|---|
+| Prepare and predict | Lines 1–3. Fit each rule on each training split and predict validation answers. | Lines 1–3. Buy the test panel and part of the training pool. Impute the missing training labels. |
+| Propose | Line 4. Minimize predicted validation loss. | Line 4. Use predicted losses on exploratory training samples. Keep this proposal fixed. |
+| Compare | Lines 5–6. Add each answer’s coefficients across splits. | Lines 5–7. Set the count allowance and build a count check and loss bounds. |
+| Query and check | Lines 7–9. Update the open rows with one validation answer. | Lines 8–10. Update the open rows with one training answer. |
+| Review or revise | Line 10. A replacement proposal starts fresh evidence. Retain the labels. | Lines 11–13. Revise the bounds at most once. Retain the evidence for each rival. |
+| Select and fit | Lines 12–13. Finish a fixed-plan comparison if necessary. | Lines 15–16. Use an independent comparison if necessary. |
 
-| Lines in both algorithms | Action | Fixed CV | Population risk |
-|---|---|---|---|
-| 1–3 | Predict and nominate | Fit the grid on the training union and predict validation signs. | Use the test panel and paid training entries to predict training signs. |
-| 5 | Calculate the effect of errors | Use exact differences of fitted logits. | Use the training equations and independent design draws. |
-| 6–9 | Check one proposal | Apply the shared audit to loss rows. | Check the training error count along with the loss rows. |
-| 10–14 | Review if scheduled | Keep all labels. A replacement gets a fresh order. | A replacement also needs fresh design draws. |
-| 15–16 | Finish and fit | Complete the fixed plan if needed. | Use independent refits if needed. A comparison can remain unresolved. |
-
-The asterisks in the pseudocode identify lines 2, 5 and 15. The same audit handles two, three or more encoders. The number of rivals is the grid size minus one.
+The comments marked with # indicate the target-specific details. Both algorithms include the distinct final training labels in their totals.
 
 ## Pilot and proposal
 
@@ -78,16 +77,14 @@ The next position has positive conditional probability $p_i$. The stake satisfie
 
 If the nominated combination is unacceptable, its comparison with a fixed minimizer is adverse. Issuing the nominee requires that comparison to pass. This controls the error for **one selection**. [The scope note](SCOPE.md) gives the error accounting for new proposals and independent design calculations.
 
-For a pre-purchase calculation, the [label cost guide](PLANNING.md) bounds the expected length of one attempt over all tables with a specified maximum number of prediction errors.
+## A revision or a new proposal
 
-## Reviews
+Fixed CV can reconsider the proposal at a scheduled purchase count. A predicted improvement above $g/2$ permits a replacement. The next test uses the paid signs, a fresh order on the remaining positions and a separate allowance. The demonstration with two reviews uses fractions .80, .15 and .05 of the available error probability. Retaining the proposal preserves the original test.
 
-At a scheduled number of purchases the algorithm can substitute newly observed signs, update the forecasts and reconsider the predicted losses. An improvement greater than $g/2$ triggers a replacement. Only a replacement starts fresh evidence. The next audit uses a new random order on the still-unpaid positions.
+For [population risk](POPULATION.md), a listed position can help verify the error count and improve the loss bounds. The mixture in equation (19) lets the test use evidence from the first purchase. If a comparison is still open when the list is complete, recompute the bounds using the listed answers and fresh training designs. Carry the evidence forward and substitute all other known answers.
 
-The simulation with two reviews uses one eighth and one half of the original unpaid list. Successive attempts receive fractions .80, .15 and .05 of the error limit. One review uses .80 and .20. With no reviews the first attempt has the full allowance. [`joint_demo.py`](../src/whichlabels/joint_demo.py) contains a complete fixed-plan example, including the pilot, fitting, a review callback and a separate evaluation.
+## Completion and cost
 
-Both [`choose_fixed` and `choose_population`](../src/whichlabels/joint.py) accept the same `review_at` schedule. For the population procedure, first reserve the fallback allowance. Divide the remaining level among attempts. Each attempt must cover its own design calculation and audit. On replacement, `build` receives the current paid signs, the new proposal, its allowance and a fresh random generator. It must return a row for every rival. The population experiments at $g=.05$ use a single proposal. The [tests](../tests/test_joint_population_reviews.py) cover the optional review procedure separately.
+The [purchase limit](../src/whichlabels/purchase_limit.py) applies to preparation and the audit together. Reserve $0.02\delta$ for a fresh comparison. On the reported finite tables the limit allows full annotation. Exact fixed CV then scores every rule. For population risk the full-data comparison integrates over training draws, using an independent procedure when the average needs estimation.
 
-## Limits on purchases
-
-The [planning guide](PLANNING.md) computes the cost for a specified number of prediction errors. It also gives a second option when a decision is required on every run. Reserve an independent fallback, and stop the early audit before its additional purchases exceed the reserved cap. The early audit and fallback each receive half the total error allowance. Both stages share the purchased answers.
+See [planning](PLANNING.md) for the automatic allowance and [scope](SCOPE.md) for the assumptions on predictions, error levels and numerical fits.

@@ -25,51 +25,45 @@ The total is 342 of 8,192 labels. A separate full-table calculation puts the sel
 
 </details>
 
-## Run a decision
+## Try the two algorithms
 
-Use Python 3.10 or later from a checkout of this repository.
+From a checkout with Python 3.10 or later, run
 
 ```sh
 python -m pip install -e .
 python -m whichlabels.joint_demo --trace build/fixed.json
-python -m whichlabels.joint_demo --k 3 --g .001 --review
+python -m whichlabels.selection_demo
 ```
 
-The second example schedules two chances to replace the proposal at a tighter tolerance. A replacement keeps the labels and starts a fresh test.
+The first example reproduces the fixed-plan animation. The second integrates over the training distribution exactly in a small logistic model. At the default seed the population example buys 263 of 513 labels. It selects an error allowance, checks a list of 24 positions and revises the bound once. Run `python -m whichlabels.selection_demo --g .01` to see the same problem with a tighter tolerance and an exact final comparison.
 
-```sh
-python -m pip install -e ".[intervals]"
-python -m whichlabels.joint_demo --population
-```
+## What one answer changes
 
-The small population example uses four combinations, simulated training samples and outward-rounded bounds. The [population guide](docs/POPULATION.md) describes the larger image and text experiments.
-
-## Two targets, one audit
-
-| Target | Labels available for prediction | Effect of an incorrect prediction |
+| Target | Preparation | Effect on the comparison |
 |---|---|---|
-| [Fixed cross-validation](docs/ALGORITHM.md#fixed-cross-validation) | The union of the training sets | Fitted logits give the exact change in a validation loss difference. |
-| [Population risk](docs/POPULATION.md) | A test panel and part of the training pool | The training equations bound the change in expected test loss over fresh training samples. |
+| [Fixed CV](docs/ALGORITHM.md#fixed-cross-validation) | Fit all rules on the training splits. | Add the signed coefficients of a validation answer across splits. Its effect on each loss difference is exact. |
+| [Population risk](docs/POPULATION.md) | Obtain the test panel and part of the training pool. | Use the training equations to bound how a prediction error changes the expected loss difference. |
 
-Let $a$ index an encoder and penalty, $L_a$ its target loss, $g$ the tolerated excess loss and $\delta$ the error limit. The selection guarantee is
+Both algorithms check one proposal against the full grid. A purchase updates every comparison that uses the answer. The final choice $\widehat a$ satisfies
 
 $$
-\Pr\left\{\text{a choice is issued and } L_{\widehat a}>\min_a L_a+g\right\}\leq\delta .
+\Pr\{ L_{\widehat a}>\min_{a} L_a+g\}\le\delta
 $$
 
-The pilot recommends penalties for comparison. Any grid entry can win. Fixed CV can finish by scoring the complete plan. A population comparison may return no choice after its independent final check. [Scope of the guarantee](docs/SCOPE.md) · [Numerical checks](docs/PROOF_AUDIT.md)
+under the [assumptions for the audit and its completion](docs/SCOPE.md). The [purchase guide](docs/PLANNING.md) explains how Algorithm 2 sets the number of prediction errors to allow, which labels it checks first and when it revises the bounds. The user supplies $g$ and $\delta$. The error count is chosen from the forecasts before the first audit draw.
 
-The [label cost guide](docs/PLANNING.md) gives a worked example for correct predictions and a cost curve for imperfect predictions. It also shows how to reserve enough labels to complete selection when forecasts are poor.
+## Total label cost
 
-## Rebuild the tables
+The experiments use Small and Base encoders, with Large added on the wider grid. Each encoder has eleven penalties. At $g=\delta=.05$ the following means include the pilot, the comparison and final training. A repeated answer costs nothing.
 
-```sh
-python study/verify.py
-python study/tables.py study/records build/tables
-python study/simulation/run.py smoke
-```
+| Target | Dataset | Full table | LEC, 22 rules | LEC, 33 rules | Saved vs. full |
+|---|---|---:|---:|---:|---:|
+| Fixed CV | ADE20K | 6,144 | 457.5 | 471.5 | 92.3–92.6% |
+| Fixed CV | GoEmotions | 8,192 | 443.1 | 461.5 | 94.4–94.6% |
+| Population risk | ADE20K | 15,360 | 10,596 | 10,604 | 31.0% |
+| Population risk | GoEmotions | 20,480 | 15,559 | 15,403 | 24.0–24.8% |
 
-The first two commands use the standard library. The third regenerates simulated comparisons and checks the resulting decisions and bills. The public records contain aggregate outcomes for each run. The [reproduction guide](docs/REPRODUCING.md) separates the data-free checks from experiments that require the source datasets and encoder outputs.
+[Results and external comparisons](docs/RESULTS.md) give the standard deviations, sample sizes and completion counts. The [reproduction guide](docs/REPRODUCING.md) distinguishes the self-contained examples from the runs that require the manuscript supplement.
 
 ## Citation
 

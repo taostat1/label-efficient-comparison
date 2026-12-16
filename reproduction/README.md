@@ -1,6 +1,6 @@
 # Reproducing the joint selection study
 
-Use the [study directory](../study) and [reproduction guide](../docs/REPRODUCING.md) for the fixed-plan and population-risk comparisons. Run the following commands in the repository root.
+Use the [reproduction guide](../docs/REPRODUCING.md) for the main fixed-plan and population-risk comparisons. The files here are additional calculations. Run the following commands in the repository root.
 
 ```sh
 python study/verify.py

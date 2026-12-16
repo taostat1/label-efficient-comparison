@@ -1,6 +1,6 @@
 # Numerical checks
 
-[Home](../README.md) · [Scope](SCOPE.md) · [Experiment records](../study/records)
+[Home](../README.md) · [Scope](SCOPE.md) · [Results](RESULTS.md)
 
 The selection proof separates three operations. The first turns a sign into a test factor. The second bounds the change in a fitted model when that sign changes. The third averages the training bounds over fresh designs. Each operation has a different numerical check.
 
@@ -16,9 +16,13 @@ python study/verify.py
 
 [The allocation check](../study/checks/allocation.py) computes the first-draw log growth directly by summing over positions and both answers under the forecast. It tests 1,296 combinations of rows and sampling laws. The numerical search ends at the upper limit in 447 of them. Theorem 2 bounds the loss from using 33 bisections to within an additive $5/2^{34}$ in its lower bound for the predicted first-draw growth.
 
-Independent replays cover 96 initial fixed-plan decisions, 24 initial population decisions and 16 decisions on two additional pools, text pool 1 and image pool 2. Each replay supplies only the next requested sign. It checks the purchased prefix, the proposal's acceptance and each recorded closing index. The [terminal checker](../src/whichlabels/check_audit.py) takes an order, its answers, the rows, the initial probabilities and the stakes. It recomputes the test in 128-bit ball arithmetic. A row needs either a verified deterministic pass or a verified threshold crossing at its recorded time.
+The [automatic audit tests](../tests/test_automatic_audit.py) compare the selected count with the exhaustive minimum, require every listed answer before revision and check that completion reuses already paid answers. The [small population example](../src/whichlabels/selection_demo.py) computes the exact loss only after the audit for its final diagnostic. To run the tests use the command below.
 
-[The receipt verifier](../study/verify.py) checks hashes, unpaired or duplicate runs, training and test totals, cell sizes, recorded decisions, evaluation scores and consistency of the terminal checks. It works with aggregate records. Running the interval replay on new data requires the corresponding purchased signs.
+```sh
+python -m unittest discover -s tests -p "test_automatic_audit.py" -v
+```
+
+The [terminal checker](../src/whichlabels/check_audit.py) takes a fixed order and its answers, the affine rows, initial probabilities and stakes. It uses 128-bit ball arithmetic to check deterministic closure and threshold crossings. The manuscript supplement contains the separate checks for the large population comparisons, including the design calculations and the audit after a revision.
 
 ## Training and validation fits
 

@@ -98,7 +98,16 @@ def stakes(c, D, m, threshold, q):
         )
         below = (w * u).sum(1) < tau
         lo, hi = np.where(below, eta, lo), np.where(below, hi, eta)
-    return (lo + hi) / 2
+    eta = (lo + hi) / 2
+    # Closed form of the same projection for an equal-weight row.
+    if q.size and np.ptp(q) == 0:
+        W = w.sum(axis=1)
+        keep = ((np.ptp(w, axis=1) == 0) & (np.ptp(p, axis=1) == 0)
+                & (W > 0) & (tau > 0) & (tau < W))
+        if keep.any():
+            v = tau[keep] / W[keep]
+            eta[keep] = np.clip((v - p[keep, 0]) / (v * (1 - v)), 0., 5.) / W[keep]
+    return eta
 
 
 def audit(

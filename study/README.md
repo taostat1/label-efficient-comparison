@@ -1,6 +1,8 @@
-# Experiment records and numerical checks
+# Additional experiment records and numerical checks
 
 [Overview](../README.md) · [Results](../docs/RESULTS.md) · [Reproduction guide](../docs/REPRODUCING.md) · [Checks on the proofs](../docs/PROOF_AUDIT.md)
+
+For the primary comparison tables use the [manuscript reproduction guide](../docs/REPRODUCING.md). The commands here check the [additional comparisons](RESULTS.md) in this directory.
 
 Run the following commands from the repository root. The first two require only the Python standard library.
 
@@ -10,7 +12,7 @@ python study/tables.py study/records build/tables
 python study/simulation/run.py smoke
 ```
 
-The [decision adapter](decision.py) exposes the same two operations for fixed plans and population risk. The caller supplies the fitted comparison rows and a function that reveals one requested answer. The [purchase program](../docs/REPRODUCING.md#run-one-audit-from-the-fitted-rows) uses those operations to reproduce a bill from fitted rows. The [examples](../docs/ALGORITHM.md) explain the difference between a validation correction and a training error bound.
+The [decision adapter](decision.py) exposes the same two operations for fixed plans and population risk. The caller supplies the fitted comparison rows and a function that reveals one requested answer. The [examples](../docs/ALGORITHM.md) explain the difference between a validation correction and a training error bound.
 
 ## From labels to a bill
 

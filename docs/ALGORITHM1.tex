@@ -1,24 +1,22 @@
-\begin{algorithm}[tb]
+\begin{algorithm}[!htb]
 \caption{Label-Efficient Comparison for a fixed CV plan}\label{alg:fixed}
 \algstart
-\noindent\emph{An asterisk marks the steps specific to fixed CV.}
 \begin{algorithmic}[1]
-\State Set the error allowances and review times. Buy the pilot labels.
-\State $\ast$ Buy the training union. Fit each rule on each split. Predict the missing validation signs.
-\State Propose one combination $a$ using predicted losses over the full grid.
-\Repeat
- \State $\ast$ Use \eqref{eq:residual} to form the exact validation correction for every rival.
- \State Set each $E_l=1$. Apply \eqref{eq:completion}. Compute \eqref{eq:allocation} on the open rows.
- \While{a row is open and another query is allowed}
-  \State Draw one position. Buy its sign and update all open rows by \eqref{eq:factor}.
-  \State Close each row with $E_l\ge1/\alpha_l$ or satisfying \eqref{eq:completion}.
-  \If{a row is open and a review finds a predicted improvement above $g/2$}
-   \State Replace $a$, keep the purchased labels and exit the inner loop.
-  \EndIf
- \EndWhile
-\Until{the attempt ends without a replacement}
-\State $\ast$ If all rows pass, choose $a$. Otherwise complete the plan and choose a minimizer.
-\State For a choice, buy the missing labels in $\cF$ and fit the selected rule.
+\Require Feature maps, grid $\Lambda$, CV plan $\cV$, final sample $\cF$, tolerance $g$ and error level $\delta$.
+\State \textbf{Prepare:} Set the limit in Section~\ref{sec:limit}. Obtain the labels for $\cF$ and the pilot.
+\State \textbf{Buy:} Obtain the missing labels in $\bigcup_b T_b$ within the limit. \Comment{shared across splits}
+\State \textbf{Predict:} Fit each rule on each split. Predict validation labels. \Comment{reuse fitted logits}
+\State \textbf{Propose:} Take the rule $a$ with the smallest predicted loss.
+\State \textbf{Compare:} Form one row per rival by \eqref{eq:fixed-row}. Set each $E_l=1$. \Comment{sum over splits}
+\State \textbf{Initialize:} Close rows satisfying \eqref{eq:completion}. Compute the weights in \eqref{eq:allocation}.
+\While{a row remains open and another purchase is allowed}
+ \State \textbf{Query:} Draw a position, buy its label and update all open rows by \eqref{eq:factor}.
+ \State \textbf{Check:} Close a row if its upper bound passes or its evidence reaches $1/\alpha_l$.
+ \State \textbf{Review:} If undecided at a review, apply Section~\ref{sec:renew}. \Comment{restart if $a$ changes}
+\EndWhile
+\State \textbf{Select:} Choose $a$ if all rows pass. Otherwise use the comparison in Section~\ref{sec:limit}.
+\State \textbf{Fit:} Train the selected rule on $\cF$.
+\Ensure Selected encoder and penalty, final fit and number of distinct labels bought.
 \end{algorithmic}
 \algend
 \end{algorithm}

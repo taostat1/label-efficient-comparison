@@ -1,4 +1,4 @@
-"""Build the public results page from the same rows as the manuscript."""
+"""Regenerate the additional comparisons recorded under study/records."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -226,11 +226,11 @@ def build():
     R = s.read(DATA / "original.csv")
     S = s.read(DATA / "new_pools.csv")
     out = [
-        "# Experimental results",
+        "# Additional comparisons on the study records",
         "",
-        "[Overview](../README.md) · [Records](../study/records) · [Reproduction](REPRODUCING.md) · [Scope](SCOPE.md)",
+        "[Primary results](../docs/RESULTS.md) · [Records](records) · [Reproduction](../docs/REPRODUCING.md) · [Scope](../docs/SCOPE.md)",
         "",
-        "We compare Small and Base, then add Large. Eleven penalties per encoder give 22 or 33 combinations. The real-data comparisons use log-loss tolerance $g=.05$ and error limit $\\delta=.05$. A pilot recommends candidates. The final check covers the entire grid.",
+        "These additional controls use their own purchase orders and pool definitions. We compare Small and Base, then add Large. Eleven penalties per encoder give 22 or 33 combinations. The real-data comparisons use log-loss tolerance $g=.05$ and error limit $\\delta=.05$. A pilot recommends candidates. The final check covers the entire grid.",
         "",
         "Each bill counts distinct object–attribute answers through final training. Mean costs include unresolved runs. The reference is the external control with the smallest mean among those that always issued a choice in the same setting. Savings use unrounded means. Cheaper counts paired runs with a strictly smaller LEC bill. Chose gives the number of LEC decisions. Within tolerance counts qualifying decisions among these choices.",
         "",
@@ -269,7 +269,7 @@ if __name__ == "__main__":
     a.add_argument("--check", action="store_true")
     a.add_argument("--save", action="store_true")
     p = a.parse_args()
-    dest = HERE.parent / "docs/RESULTS.md"
+    dest = HERE / "RESULTS.md"
     text = build()
     if p.check:
         if dest.read_text(encoding="utf-8") != text:

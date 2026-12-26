@@ -1,3 +1,5 @@
+> This page covers the earlier LEC procedures. [LES 12.26](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
+
 # Statistical scope
 
 [Algorithms](ALGORITHM.md) · [Costs](PLANNING.md) · [Numerical checks](PROOF_AUDIT.md)

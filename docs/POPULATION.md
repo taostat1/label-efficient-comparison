@@ -1,3 +1,5 @@
+> This page covers the earlier LEC procedures. [LES 12.26](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
+
 # Population risk on a finite pool
 
 [Algorithm 2](ALGORITHM2.tex) · [Shared audit](ALGORITHM.md) · [Planning](PLANNING.md) · [Selection guarantee](SCOPE.md)

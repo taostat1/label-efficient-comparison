@@ -4,22 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "which-labels-logistic"
-version = "1.0.0"
-description = "Label-efficient joint model selection and regularization with finite-sample guarantees"
+version = "1.1.0"
+description = "Label-efficient model selection with finite-sample guarantees"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "scipy>=1.10"]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "numba>=0.59"]
 
 [project.urls]
 Repository = "https://github.com/taostat1/label-efficient-comparison"
-Documentation = "https://github.com/taostat1/label-efficient-comparison/blob/main/docs/ALGORITHM.md"
+Documentation = "https://github.com/taostat1/label-efficient-comparison/blob/main/docs/LES.md"
 
 [project.optional-dependencies]
 intervals = ["python-flint>=0.9"]
 replay = ["Pillow>=10"]
-reproduce = ["cloudpickle>=3", "scikit-learn>=1.2", "matplotlib>=3.7", "mpmath>=1.3"]
+reproduce = ["pandas>=1.5", "cloudpickle>=3", "scikit-learn>=1.2", "matplotlib>=3.7", "mpmath>=1.3"]
 
 [project.scripts]
+les-demo = "whichlabels.les.__main__:main"
 whichlabels-demo = "whichlabels.demo:main"
 lec-joint = "whichlabels.joint_demo:main"
 

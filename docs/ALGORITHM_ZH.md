@@ -1,3 +1,5 @@
+> 以下是早期 LEC 版本的说明。[当前 LES 版本](../README.zh-CN.md)
+
 # 用辅助预测选择编码器和正则参数
 
 [中文首页](../README.zh-CN.md) · [固定 CV 伪代码](ALGORITHM1.tex) · [总体风险伪代码](ALGORITHM2.tex) · [结果](RESULTS.md)

@@ -1,3 +1,5 @@
+> This page covers the earlier LEC procedures. [LES 12.26](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
+
 # How one purchase checks several comparisons
 
 [Home](../README.md) · [中文](ALGORITHM_ZH.md) · [Fixed CV pseudocode](ALGORITHM1.tex) · [Population pseudocode](ALGORITHM2.tex)

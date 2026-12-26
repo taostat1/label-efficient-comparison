@@ -1,3 +1,5 @@
+> This page covers the earlier LEC procedures. [LES 12.26](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
+
 # How theory guides the purchases
 
 [Home](../README.md) · [Population audit](POPULATION.md) · [Statistical scope](SCOPE.md)

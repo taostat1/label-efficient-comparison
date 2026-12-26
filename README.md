@@ -1,70 +1,68 @@
-# Label-Efficient Joint Model Selection and Regularization with Finite-Sample Guarantees
+# Label-Efficient Model Selection with Finite-Sample Guarantees
 
-[简体中文](README.zh-CN.md) · [Algorithms](docs/ALGORITHM.md) · [Results](docs/RESULTS.md) · [Reproduction guide](docs/REPRODUCING.md)
+[简体中文](README.zh-CN.md) · [Algorithms](docs/LES.md) · [Reproduce the results](reproduction/les/README.md) · [Paired comparisons](reproduction/les/results/README.md) · [Earlier LEC work](LEGACY.md)
 
-One label answers one question about one object. An image may contain a road, a car and a person. Paying for the road label leaves the other two questions open.
+A robot misses a grasp. To diagnose the failure, an expert may need to review several camera views. That single diagnosis scores **all 33 models**. If correcting the predicted label changes two models’ losses by the same amount, their comparison stays unchanged.
 
-Label-Efficient Comparison (LEC) uses answers already purchased to predict the missing ones. It proposes an encoder and a ridge penalty, then checks that pair against **every combination** on the grid. Each new answer updates all comparisons that depend on it. The audit stops as soon as it has enough evidence for one choice.
+**Label-Efficient Selection (LES)** spends reviews on trials likely to change the choice. It stops as soon as it can certify one model within tolerance of the best. It can leave the other models unranked.
 
-[![A fixed-plan audit of 22 combinations. One answer updates up to 21 comparisons.](docs/joint-replay/audit.gif)](docs/joint-replay/path.json)
+[![One recorded LES run. The validation tolerance first falls and then rises. The procedure uses 128 training diagnoses and 535 additional reviews.](docs/robot/les-replay.gif)](docs/robot/trace.json)
 
 <details>
-<summary>Read the replay at your own pace</summary>
+<summary>Read the example from Figure 2 at your own pace</summary>
 
-This is a simulated example with two encoders, eleven penalties and four attributes. Each encoder's pilot recommendation is .01. The predicted losses favor encoder A at .001. The full grid remains eligible.
+The test standard stays at 0.005. Each amber square represents one purchased validation label. At each batch boundary, LES considers one model at a time and estimates how precise validation needs to be.
 
-| Stage | What the audit observes |
-|---|---|
-| Fit | The five training sets use 320 distinct labels. These include 40 pilot labels and the entire final sample. |
-| Start | Four of the 21 rival comparisons pass for every possible completion. |
-| Query 14 | The answer to attribute 1 on object 1,791 brings 13 more comparisons over their thresholds. |
-| Query 19 | Object 812 lacks attribute 3 despite a predicted probability of .65. The audit uses the observed answer. |
-| Query 22 | The last comparison passes. The final fit uses only previously purchased labels. |
+| Reviews so far | Current proposal | Validation tolerance |
+|---:|---|---:|
+| 0 | Right wrist, penalty 0.01 | 0.00500 |
+| 128 | Right wrist, penalty 0.003 | 0.00336 |
+| 256 | Right wrist, penalty 0.003 | 0.00572 |
+| 384 | Right wrist, penalty 0.003 | 0.00875 |
+| 512 | Right wrist, penalty 0.003 | 0.02261 |
 
-The total is 342 of 8,192 labels. A separate full-table calculation puts the selected pair .00238 above the best mean log loss. The tolerance is .05. [Recorded draws](docs/joint-replay/path.json) · [Static view](docs/joint-replay/audit.png)
+The last comparison clears after another 23 reviews. This split costs **663 of 4,095** development labels. [Purchase positions and updates](docs/robot/trace.json) · [Animation source](docs/robot/render.py)
 
 </details>
 
-## Try the two algorithms
+## Try it
 
-From a checkout with Python 3.10 or later, run
+From a checkout with Python 3.11 or 3.12, run
 
-```sh
+```bash
 python -m pip install -e .
-python -m whichlabels.joint_demo --trace build/fixed.json
-python -m whichlabels.selection_demo
+python -m whichlabels.les
+python reproduction/les/results/check.py
 ```
 
-The first example reproduces the fixed-plan animation. The second integrates over the training distribution exactly in a small logistic model. At the default seed the population example buys 263 of 513 labels. It selects an error allowance, checks a list of 24 positions and revises the bound once. Run `python -m whichlabels.selection_demo --g .01` to see the same problem with a tighter tolerance and an exact final comparison.
+The demo fits 33 models on one simulated training set and runs both procedures on the same validation records. The last command independently recalculates 78 rows of the application tables from saved, anonymized split results. It needs only the Python standard library.
 
-## What one answer changes
+## Two ways to choose one model
 
-| Target | Preparation | Effect on the comparison |
-|---|---|---|
-| [Fixed CV](docs/ALGORITHM.md#fixed-cross-validation) | Fit all rules on the training splits. | Add the signed coefficients of a validation answer across splits. Its effect on each loss difference is exact. |
-| [Population risk](docs/POPULATION.md) | Obtain the test panel and part of the training pool. | Use the training equations to bound how a prediction error changes the expected loss difference. |
+- [Algorithm 1](src/whichlabels/les/algorithm1.py) fixes the validation tolerance. It proposes the model expected to require the fewest further reviews against its hardest rival. Each answer updates the open comparisons for this proposal.
+- [Algorithm 2](src/whichlabels/les/algorithm2.py) fixes the standard for **new observations**. After each batch of up to 128 reviews, it uses 1,024 paired simulations to tighten or relax the validation tolerance. Its [confidence curves](src/whichlabels/les/curves.py) preserve earlier evidence when the tolerance changes.
 
-Both algorithms check one proposal against the full grid. A purchase updates every comparison that uses the answer. The final choice $\widehat a$ satisfies
+For a fixed validation table, both procedures control the probability of exceeding the **reported validation tolerance** at level $\delta$. Relative success on new observations is a separate objective. Its interpretation depends on how the studies and test panels are drawn. See [the statistical argument](docs/LES.md) and [the task-shift checks](reproduction/les/section4/README.md).
 
-$$
-\Pr\{ L_{\widehat a}>\min_{a} L_a+g\}\le\delta
-$$
+## Robot failure diagnosis
 
-under the [assumptions for the audit and its completion](docs/SCOPE.md). The [purchase guide](docs/PLANNING.md) explains how Algorithm 2 sets the number of prediction errors to allow, which labels it checks first and when it revises the bounds. The user supplies $g$ and $\delta$. The error count is chosen from the forecasts before the first audit draw.
+The [ViFailback](https://huggingface.co/datasets/sii-rhos-ai/vifailback-dataset-lerobot) study compares three camera configurations and eleven ridge penalties. Each procedure uses the same 128 training diagnoses, including those used to initialize the auxiliary predictions. A new validation diagnosis counts once. Test labels stay hidden until selection ends and are excluded from the cost.
 
-## Total label cost
+Mean total labels on 2,000 paired trial splits at $\delta=.05$. The last column gives the share of splits on which the selected model’s mean test log loss was within 0.005 of the best of the 33 fitted models.
 
-The experiments use Small and Base encoders, with Large added on the wider grid. Each encoder has eleven penalties. At $g=\delta=.05$ the following means include the pilot, the comparison and final training. A repeated answer costs nothing.
+| Procedure | g = .001 | g = .005 | g = .010 | Test success at .005 |
+|---|---:|---:|---:|---:|
+| Full validation | 4,095.2 | 4,095.2 | 4,095.2 | 82.35% |
+| Active CV [Zrnic & Candès, 2024](https://proceedings.mlr.press/v235/zrnic24a.html) | 2,878.5 | 2,288.5 | 1,824.1 | 81.65% |
+| AT [Kossen et al., 2021](https://proceedings.mlr.press/v139/kossen21a.html) | 2,826.6 | 2,120.9 | 1,537.0 | 81.75% |
+| AMS [Hara et al., 2024](https://doi.org/10.1007/s10994-024-06603-1) | 2,728.6 | 2,022.8 | 1,457.8 | 82.00% |
+| LES, fixed | 2,084.1 | 1,556.2 | 1,164.9 | 80.80% |
+| LES, adaptive | **1,254.3** | **1,150.7** | **964.8** | 81.90% |
 
-| Target | Dataset | Full table | LEC, 22 rules | LEC, 33 rules | Saved vs. full |
-|---|---|---:|---:|---:|---:|
-| Fixed CV | ADE20K | 6,144 | 457.5 | 471.5 | 92.3–92.6% |
-| Fixed CV | GoEmotions | 8,192 | 443.1 | 461.5 | 94.4–94.6% |
-| Population risk | ADE20K | 15,360 | 10,596 | 10,604 | 31.0% |
-| Population risk | GoEmotions | 20,480 | 15,559 | 15,403 | 24.0–24.8% |
+At $g=.005$, adaptive LES used **71.9% fewer labels than full validation** and **43.1% fewer than the AMS control**. The latter comparison changes both the review strategy and the tolerance rule. With the same adaptive rule and evidence calculation, replacing AMS ordering with LES ordering saved **11.7%** (1,302.8 to 1,150.7).
 
-[Results and external comparisons](docs/RESULTS.md) give the standard deviations, sample sizes and completion counts. The [reproduction guide](docs/REPRODUCING.md) distinguishes the self-contained examples from the runs that require the manuscript supplement.
+The ratio of test success rates was **99.45%** (1,638 / 1,647), with a simultaneous 95% lower limit of 97.21%. When entire tasks were held out, only the middle standard cleared the 95% retention target by its lower limit. [All three standards, deviations and paired outcomes](reproduction/les/results/published.csv)
 
 ## Citation
 
-Anonymous Authors. *Label-Efficient Joint Model Selection and Regularization with Finite-Sample Guarantees*. Research manuscript. [Software and experiment records](https://github.com/taostat1/label-efficient-comparison).
+Anonymous Authors. *Label-Efficient Model Selection with Finite-Sample Guarantees*. Research manuscript, version 12.26. [Software and replication materials](https://github.com/taostat1/label-efficient-comparison).

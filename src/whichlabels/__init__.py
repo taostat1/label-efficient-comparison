@@ -7,7 +7,7 @@ from .pilot import PENALTIES, run_pilot, propose_population
 from .api import prepare_comparison, compare, audit_score
 from .labels import LabelCache, ArrayLabelProvider
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 __all__ = [
     "prepare_population_audit", "run_population_audit", "purchase_limit", "select_with_limit",
     "PENALTIES", "run_pilot", "propose_population",

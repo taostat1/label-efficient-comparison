@@ -1,4 +1,4 @@
-# Reproducing LES 12.26
+# Reproducing LES 12.28
 
 Run the commands from the repository root with a fresh environment. For a small example, install the base package and run `python -m whichlabels.les`. To run all the checks on this page, use
 
@@ -12,10 +12,10 @@ The original experiments used Python 3.12, NumPy 1.26.4, SciPy 1.13.1, scikit-le
 
 ```bash
 python reproduction/les/results/check.py
-python reproduction/les/section4/verify.py
+python reproduction/les/section4/check_1228.py
 ```
 
-The [first check](results/README.md) reconstructs the paired comparisons in Tables 4–8 and 10 from split summaries. To print the recalculated rows, append `--csv`. The [second check](section4/README.md) reconstructs the matched-score bounds, Table 9 and the five directional checks. It compares the recalculated values with the published outputs. The study units are random partitions of a fixed archive.
+The [first check](results/README.md) reconstructs 108 rows in Tables 4–11 from split summaries. To print the recalculated rows, append `--csv`. The [second check](section4/README.md) verifies 62 confidence limits for the task comparisons and matched scores in Tables 9, 14 and 15. Both commands run on the bundled records. The 12.26 calculations remain available through `python reproduction/les/section4/verify.py`.
 
 ## Run LES on a simulated validation table
 
@@ -76,12 +76,38 @@ The first command records the choices, purchased positions and checksums. Its gu
 | Argument | Run |
 |---|---|
 | `--design trials` | Trial split, both algorithms, two caps and the [Active CV, AT and AMS controls](helpers/reference_tests.py) |
-| `--design tasks` | All trials of 20 tasks held out, adaptive LES |
+| `--design task-controls` | Table 8, nine procedures and full validation on up to 2,048 task splits |
+| `--design task-transfer` | Tables 9–10, three correction weights on up to 16,384 task splits |
+| `--design tasks` | Archived 12.26 task splits with the trial planner |
 | `--design orders` | Additional diagnostic controls on the first 250 trial splits |
-| `--core-only` | Restrict trial splits to the two LES procedures |
+| `--core-only` | Both LES procedures on trial splits, or rule A alone on the new task splits |
 | `--workers 4` | Run four split jobs in parallel |
 
-Use up to 2,000 trials or task partitions. In the raw output, `fixed` denotes Algorithm 1, `fzw` denotes Algorithm 2 with the normal-quantile cap, and `fwork` uses the one-standard-error cap. The smaller diagnostic run under `orders` is distinct from the 2,000-split factorial comparisons in [results](results/README.md).
+Use up to 2,000 partitions for `trials` or `tasks`. In the raw output, `fixed` denotes Algorithm 1, `fzw` denotes Algorithm 2 with the normal-quantile cap, and `fwork` uses the one-standard-error cap. The smaller diagnostic run under `orders` is distinct from the 2,000-split factorial comparisons in [results](results/README.md).
+
+## Refit the whole-task comparisons
+
+These commands require the prepared inputs listed above. Run each selection in a fresh folder. Evaluation reads the saved decisions, checks the review sequence and training fit, then scores all 33 fits on the withheld trials.
+
+```bash
+python reproduction/les/run.py select --design task-controls --take 1 --out build/task8
+python reproduction/les/run.py evaluate --out build/task8
+python reproduction/les/run.py select --design task-transfer --take 1 --out build/task9
+python reproduction/les/run.py evaluate --out build/task9
+```
+
+Both examples start on split 46000003. At $g=.005$ rule A (`coverage`) uses 287 labels, including 128 for training. In Table 8 the same planner with the AMS review order (`matched_ams`) uses 321. The external AMS control uses 1,995. The first 2,048 partitions of the longer run are exactly the Table 8 partitions. Count each once.
+
+For your own data, add the arguments below to the earlier `select` call with `adaptive=True`. Supply one task ID for each training record and one for each validation column. The planned panel size counts tasks. No held-out features, labels or task IDs enter the call.
+
+```python
+decision = select(logits, review, prediction, training=len(train_ids),
+                  g=.005, delta=.05, adaptive=True, retention=.95,
+                  training_tasks=train_ids, validation_tasks=validation_ids,
+                  panel_size=20, task_weight="A")
+```
+
+Use `"A"` for the fraction of validation records on tasks absent in training, `"V"` for the corresponding variance-weighted fraction, or a weight from 0 to 1. See [Algorithm 2](../../docs/LES.md) for the simulated test loss and [the procedure key](results/README.md) for all control names. The `test_eligible` output is computed during evaluation only. It gives the one-versus-several grouping of Table 10.
 
 ## Rebuild the animation and run the tests
 

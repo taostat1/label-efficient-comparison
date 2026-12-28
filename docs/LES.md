@@ -61,16 +61,24 @@ Start each product at one. Only the nominee's open comparisons gain evidence. Cl
 
 ## Algorithm 2 — Adaptive validation precision
 
-For one training sample and $N$ equally weighted validation records, fix the test standard $g$, the desired fraction $0.5<r<1$ of full validation's success rate and the planned test size $m$. Start with $v_{a,0}=g$.
+For one training sample and $N$ equally weighted validation records, fix the test standard $g$, the desired fraction $0.5<r<1$ of full validation's success rate and the planned test size $m$. Count $m$ in trials for a trial split and in tasks when holding out whole tasks. Start with $v_{a,0}=g$.
 
-**Simulate paired choices.** Each review corrects every model's pre-draw imputed loss by adding $D_{ai}(s_i-\mu_i)/\pi_i$, where $D_{ai}$ is the sign coefficient in $V_a$. At subsequent batch boundaries, average the corrected vectors with greater weight on later draws. Use the estimated covariance of this mean $\widehat\Sigma_t$ and the individual loss covariance $\widehat\Omega_t$ to generate
+**Simulate paired choices.** Each review corrects every model's pre-draw imputed loss by adding $D_{ai}(s_i-\mu_i)/\pi_i$, where $D_{ai}$ is the sign coefficient in $V_a$. At subsequent batch boundaries, average the corrected vectors with greater weight on later draws. Write $\widehat\Sigma_t$ for the estimated covariance of this mean and $V^0$ for the initial forecast of validation loss. Draw
 
 $$
 V^{(j)}=\bar V_t+\widehat\Sigma_t^{1/2}\xi_j,\qquad
-T^{(j)}=V^{(j)}+\sqrt{1/N+1/m}\,\widehat\Omega_t^{1/2}\eta_j.
+T^{(j)}=V^0+\omega(V^{(j)}-V^0)+\widehat\Psi_t^{1/2}\eta_j.
 $$
 
 Use 512 independent pairs of standard normal vectors and their negatives for 1,024 scenarios. Recompute the validation winner $F_j$ in each scenario. Score $a$ and $F_j$ on the **same** simulated test vector. Let $X_{aj}$ and $Y_j$ indicate whether their respective losses are at most $\min_b T_b^{(j)}+g$. Actual test labels stay hidden.
+
+**Choose the unit of variation.** For new trials take $\omega=1$ and $\widehat\Psi_t=(1/N+1/m)\widehat\Omega_t$, using the individual loss covariance. For new tasks, sum centered imputed losses within each of the $K$ validation tasks. Let $C$ contain these $K$ vector totals as columns. For an unreviewed trial $i$ in task $k$, let $d_i$ denote its vector of sign coefficients in the individual losses, and let $p_k$ be task $k$'s share of validation trials. Form a matrix $E$ with columns $d_i\sqrt{(1-\mu_i^2)(1-2p_k+\sum_l p_l^2)}$. The working covariance is
+
+$$
+\widehat\Psi_t=\frac{K^2}{(K-1)N^2}\left(\frac1K+\frac1m\right)(CC^\top+EE^\top).
+$$
+
+Rule A sets $\omega$ to the fraction of validation trials from tasks absent in training. Rule V weights this fraction by $(1-\mu_{i,0}^2)\operatorname{Var}_a(d_{ai})$ and uses A if all weights vanish. The zero-weight rule centers simulated test losses at $V^0$. All three rules still use every reviewed answer for validation and evidence. The task weights use only development information. See the [replay instructions](../reproduction/les/README.md) and [joint comparison of weights](../reproduction/les/section4/README.md).
 
 **Set the tolerance.** Order scenarios by validation excess $e_{aj}=V_a^{(j)}-V_{F_j}^{(j)}$. After each group of ties, check the cumulative surplus
 
@@ -81,7 +89,7 @@ $$
 Take the largest tolerance up to $g+\Phi^{-1}(r)s_t$, stopping just below the first excess with negative surplus. Require $Y_j=1$ in at least one included scenario. Use zero if no tolerance qualifies. Here $\Phi$ is the standard normal CDF. For the two leaders $i,k$ of $\bar V_t$, use
 
 $$
-s_t^2=(1/N+1/m)(\widehat\Omega_{ii,t}+\widehat\Omega_{kk,t}-2\widehat\Omega_{ik,t}).
+s_t^2=\widehat\Psi_{ii,t}+\widehat\Psi_{kk,t}-2\widehat\Psi_{ik,t}.
 $$
 
 **Reuse earlier evidence.** Repeat Algorithm 1's nomination and sampling at working threshold $\kappa\le v_{a,t}$ in place of $g$. Starting from zero, add $\log K_i+\beta(z-\kappa)$ to the log evidence line $A_{ab}+B_{ab}z$ on each active draw, with $\beta=\nu/Z'$. Retain the smallest upper bound seen from worst completions and $(\log(1/\alpha_{ab})-A_{ab})/B_{ab}$, treating a zero slope as infinity. Reopen comparisons whose bounds exceed the new threshold. Select a model once all its bounds are at most that threshold. A complete table returns $F$ at tolerance zero.

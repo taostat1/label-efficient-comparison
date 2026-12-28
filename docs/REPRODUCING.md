@@ -1,4 +1,4 @@
-> This page covers the earlier LEC procedures. [LES 12.26](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
+> This page covers the earlier LEC procedures. [LES](../README.md) · [Current algorithms](LES.md) · [Replication guide](../reproduction/les/README.md)
 
 # Reproducing the comparisons
 

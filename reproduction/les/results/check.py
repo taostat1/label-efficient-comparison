@@ -1,7 +1,8 @@
-"""Recompute LES Tables 4-8 and 10 from paired split summaries (Python 3)."""
+"""Recompute LES 12.28 application results from anonymized paired splits."""
 
 import argparse
 import csv
+import gzip
 import statistics
 import sys
 from pathlib import Path
@@ -9,44 +10,55 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STANDARDS = ("0.001", "0.005", "0.010")
-N = 2000
+SIZES = {"trials": 2000, "tasks_2048": 2048, "tasks_16384": 16384, "ade20k": 2000}
 TABLES = {
     4: (("trials",), "full active_cv at ams fixed adaptive"),
     5: (("trials",), "ams_g les_g uniform ams_order adaptive"),
     6: (("trials",), "les_g les_1_5g les_2g cap adaptive"),
     7: (("trials",), "adaptive_1 adaptive"),
-    8: (("tasks",), "full adaptive"),
-    10: (("ade20k", "goemotions"), "fixed ams_order adaptive"),
+    8: (("tasks_2048",), "full active_cv at ams F020 fixedg original cluster matched_ams coverage"),
+    9: (("tasks_16384",), "anchor information coverage"),
+    10: (("tasks_16384",), "coverage_one coverage_several"),
+    11: (("ade20k",), "fixed ams_order adaptive"),
 }
 
 
 def read_splits(study):
+    n = SIZES[study]
     groups = {g: {} for g in STANDARDS}
-    with (HERE / (study + ".csv")).open(newline="", encoding="ascii") as f:
+    compressed = study.startswith("tasks_")
+    opener = gzip.open if compressed else open
+    path = HERE / (study + (".csv.gz" if compressed else ".csv"))
+    with opener(path, "rt", newline="", encoding="ascii") as f:
         for row in csv.DictReader(f):
             g, i = row.pop("g"), int(row.pop("split"))
-            if g not in groups or not 1 <= i <= N or i in groups[g]:
+            if g not in groups or not 1 <= i <= n or i in groups[g]:
                 raise ValueError(f"{study}: unexpected or duplicate split {i}, g={g}")
             values = {key: int(x) for key, x in row.items()}
             for key, x in values.items():
                 if key.endswith("_labels"):
-                    valid = 128 <= x <= values["full_labels"]
+                    valid = 128 <= x <= values["full_labels"] < 5119
+                elif key == "eligible":
+                    valid = 1 <= x <= 33
                 else:
                     valid = key.endswith("_ok") and x in (0, 1)
                 if not valid:
                     raise ValueError(f"{study} split {i}, g={g}: invalid {key}={x}")
             groups[g][i] = values
-    if any(len(group) != N for group in groups.values()):
-        raise ValueError(f"{study}: expected {N} splits at each standard")
-    for i in range(1, N + 1):
+    if any(len(group) != n for group in groups.values()):
+        raise ValueError(f"{study}: expected {n} splits at each standard")
+    for i in range(1, n + 1):
         rows = [groups[g][i] for g in STANDARDS]
         flags = [r["full_ok"] for r in rows]
         if len({r["full_labels"] for r in rows}) != 1 or flags != sorted(flags):
             raise ValueError(f"{study} split {i}: inconsistent full validation")
-        fixed_total = {"ade20k": 3512, "goemotions": 3603}.get(study)
-        if fixed_total and rows[0]["full_labels"] != fixed_total:
+        if study == "ade20k" and rows[0]["full_labels"] != 3512:
             raise ValueError(f"{study} split {i}: inconsistent development size")
-    return {g: list(group.values()) for g, group in groups.items()}
+        if study == "tasks_16384":
+            counts = [r["eligible"] for r in rows]
+            if counts != sorted(counts):
+                raise ValueError(f"{study} split {i}: decreasing eligibility count")
+    return {g: [group[i] for i in range(1, n + 1)] for g, group in groups.items()}
 
 
 def lower_pct(both, full_only, les_only, cutoff):
@@ -75,33 +87,39 @@ def lower_pct(both, full_only, les_only, cutoff):
 
 
 def summarize(rows, table, method):
+    if table == 10:
+        # A retrospective grouping. Selection is already complete in these records.
+        one = method == "coverage_one"
+        rows = [r for r in rows if (r["eligible"] == 1) == one]
+        method = "coverage"
     cost = [r[method + "_labels"] for r in rows]
     out = {
         "mean_labels": f"{statistics.mean(cost):.1f}",
         "sd_labels": f"{statistics.stdev(cost):.1f}",
     }
-    if table == 5 or (table == 10 and method != "adaptive"):
+    if table == 5 or (table == 11 and method != "adaptive"):
         return out
     x = [r[method + "_ok"] for r in rows]
     y = [r["full_ok"] for r in rows]
-    if table == 4:
+    if table in (4, 8):
         out["success_pct"] = f"{100 * sum(x) / len(x):.2f}"
         return out
-    if table in (8, 10):
+    if table in (9, 10, 11):
         out["successes"] = str(sum(x))
-    if method == "full":
-        return out
-    if table == 10:
         out["full_successes"] = str(sum(y))
+    if table == 10:
+        out["panels"] = str(len(rows))
     out["relative_pct"] = f"{100 * sum(x) / sum(y):.2f}"
-    if table in (7, 8, 10):
+    if table == 9:
+        # The six-component equal-weight and rectangle limits are in ../section4.
+        out["both"] = str(sum(a * b for a, b in zip(x, y)))
+    if table in (7, 11):
         both = sum(a * b for a, b in zip(x, y))
         full_only, les_only = sum(y) - both, sum(x) - both
         if table == 7:
             out.update(both=str(both), full_only=str(full_only), les_only=str(les_only))
-        # Separate simultaneous 95% families of six, three and six comparisons.
-        cutoff = 60 if table == 8 else 120
-        out["lower_pct"] = lower_pct(both, full_only, les_only, cutoff)
+        # Table 11 retains the original six-comparison cutoff.
+        out["lower_pct"] = lower_pct(both, full_only, les_only, 120)
     return out
 
 
@@ -113,6 +131,25 @@ def check_trial_contrasts(rows):
     losses = sum(r["adaptive_ok"] < r["les_2g_ok"] for r in rows)
     if (ams, adaptive, wins, losses) != (1638, 1638, 208, 78):
         raise SystemExit("Trial comparisons at g=.005 disagree with the paper")
+
+
+def check_task_contrasts(controls, tasks):
+    """Verify the common prefix and the descriptive sensitivity in Section 6.2."""
+    for g in STANDARDS:
+        for i, prefix in enumerate(controls[g]):
+            for key in ("full_labels", "full_ok", "coverage_labels", "coverage_ok"):
+                if prefix[key] != tasks[g][i][key]:
+                    raise ValueError(f"Nonmatching task prefix at {i + 1}, {g}, {key}")
+    one = [r for r in tasks["0.010"] if r["eligible"] == 1]
+    several = [r for r in tasks["0.010"] if r["eligible"] > 1]
+
+    def surplus(group):
+        return statistics.mean(r["coverage_ok"] - 0.95 * r["full_ok"] for r in group)
+
+    # Changing the single-fit share only, solve the linear surplus equation.
+    a, b = surplus(one), surplus(several)
+    if not a < 0 < b or round(b / (b - a), 3) != 0.440:
+        raise SystemExit("Task sensitivity at g=.010 disagrees with the paper")
 
 
 def main():
@@ -145,12 +182,13 @@ def main():
     if calculated:
         raise SystemExit(f"Missing reference rows: {list(calculated)}")
     check_trial_contrasts(studies["trials"]["0.005"])
+    check_task_contrasts(studies["tasks_2048"], studies["tasks_16384"])
     if args.csv:
         writer = csv.DictWriter(sys.stdout, fieldnames=reference.fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(result)
     else:
-        print(f"Verified {len(result)} rows in Tables 4-8 and 10 ({N} splits per study).")
+        print(f"Verified {len(result)} rows in Tables 4-11. Table 9 limits are checked in section4.")
 
 
 if __name__ == "__main__":

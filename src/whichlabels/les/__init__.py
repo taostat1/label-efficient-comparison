@@ -40,9 +40,12 @@ def select(
     adaptive=False,
     delta=0.05,
     retention=0.95,
-    panel_size=1024,
+    panel_size=None,
     seed=0,
     batch=128,
+    training_tasks=None,
+    validation_tasks=None,
+    task_weight=None,
 ):
     """Choose one row from M by N validation logits under mean log loss.
 
@@ -54,8 +57,13 @@ def select(
     Candidate logits must stay fixed throughout selection.
 
     With adaptive=True, g is the evaluation standard. The reported validation
-    tolerance may move in either direction. panel_size is the planned number
-    of test cases. No test outcomes are passed to this function.
+    tolerance may move in either direction. By default the planned panel
+    contains 1,024 trials. Pass one task ID per training and validation
+    record to plan for new tasks instead. Then panel_size counts planned
+    tasks (default 20). task_weight is "A" (default, share of validation
+    trials from tasks absent in training), "V" (variance-weighted share)
+    or a number in [0, 1]. It scales the correction to the simulated test
+    center only. No test records are inputs to the procedure.
     """
     z = np.asarray(logits, dtype=float)
     if z.ndim != 2 or z.shape[0] < 2 or z.shape[1] < 1 or not np.isfinite(z).all():
@@ -113,12 +121,17 @@ def select(
             r=retention,
             block=batch,
             future_size=panel_size,
+            training_tasks=training_tasks,
+            validation_tasks=validation_tasks,
+            task_weight=task_weight,
         )
         trace = tuple((int(t), int(a), float(v)) for t, a, v in result["trace"])
         return Decision(
             int(result["choice"]), result["v"], training, tuple(reviews), trace
         )
 
+    if any(v is not None for v in (training_tasks, validation_tasks, task_weight)):
+        raise ValueError("Task planning requires adaptive=True.")
     rng = np.random.default_rng([42, 1213, seed, 1, 17])
     choice, route = algorithm1.fixed(
         c, w, None, buy, rng, g, forecast, delta, block=batch

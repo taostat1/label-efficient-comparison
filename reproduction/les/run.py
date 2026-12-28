@@ -35,9 +35,20 @@ from task_radii import task_radii
 G = (0.001, 0.005, 0.010)
 TRIAL = ("fixed", "fwork", "fzw", "active_cv", "at", "ams")
 EXTRA = ("twice", "capz", "uniform", "ams_order")
+TRANSFER = ("coverage", "information", "anchor")
+TASK_CONTROLS = (
+    "active_cv", "at", "ams", "F020", "fixedg", "original",
+    "cluster", "matched_ams", "coverage",
+)
+TASK_WEIGHTS = {"coverage": "A", "information": "V", "anchor": 0.0,
+                "cluster": 1.0, "matched_ams": "A"}
 
 
 def plan(design, k):
+    if design in ("task-transfer", "task-controls"):
+        # Table 8 uses the first 2,048 of the Table 9 partitions.
+        base = 9200000 + k
+        return 5 * base + int(np.random.default_rng([42, 122712, base]).integers(5))
     if design == "trials" or design == "orders":
         return 5 * (970000 + k) + int(
             np.random.default_rng([42, 241225, k]).integers(5)
@@ -49,7 +60,26 @@ def plan(design, k):
     return k
 
 
-def choose_model(name, d, s, g, read_label):
+def matched_ams(control):
+    """Change only the review order, retaining the task planner and evidence."""
+    import reference_tests
+
+    def propose(paid, ids, mu):
+        seen = control.paid.copy()
+        seen[control.ix] = paid
+        common = seen.astype(float)
+        remaining = control.ix[ids]
+        common[remaining] = mu
+        weights, _ = reference_tests.proposals(
+            control.W, seen, control.folds, 1, common=common
+        )
+        q = weights["ams"][remaining]
+        return q / q.sum()
+
+    return propose
+
+
+def choose_model(name, d, s, g, read_label, *, tasks=None):
     import inputs as p, replay
 
     if name in ("fixed", "twice"):
@@ -60,6 +90,19 @@ def choose_model(name, d, s, g, read_label):
         j, v = p.ext(s, d, name, g, read_label)
         return dict(choice=int(j), trace=[], v=v)
     forecast = p.build_forecaster(d)
+    if name in TASK_WEIGHTS:
+        train, validation = tasks
+        return adaptive.select(
+            d, forecast, read_label, g, "quantile",
+            training_tasks=train, validation_tasks=validation,
+            future_size=20, task_weight=TASK_WEIGHTS[name],
+            proposal=matched_ams(s) if name == "matched_ams" else None,
+        )
+    if name in ("fixedg", "F020"):
+        return adaptive.select(
+            d, forecast, read_label, g, "quantile",
+            fixed_tolerance=g if name == "fixedg" else 0.020,
+        )
     if name == "capz":
         # Diagnostic: take the cap without the paired surplus requirement.
         return adaptive.select(d, forecast, read_label, g, "quantile", cap_only=True)
@@ -94,10 +137,14 @@ def choose_model(name, d, s, g, read_label):
 def robot(design, j, methods):
     import inputs as p
 
-    dev, ev = p.design(j, task_holdout=design == "tasks")
+    task_holdout = design in ("tasks", "task-transfer", "task-controls")
+    dev, ev = p.design(j, task_holdout=task_holdout)
     assert len(set(dev).union(ev)) == 5119 and set(dev).isdisjoint(ev)
-    if design == "tasks":
+    tasks = None
+    if task_holdout:
         assert not set(p.v.TASK[dev]) & set(p.v.TASK[ev])
+        assert len(set(p.v.TASK[ev])) == 20
+        tasks = p.v.TASK[dev[:128]], p.v.TASK[dev[128:]]
     bag = dict(dev=dev.astype("<i2"), test=ev.astype("<i2"))
     picks = []
     with p.guarded(dev) as record, p.cache_in_one_design():
@@ -110,7 +157,7 @@ def robot(design, j, methods):
             for method in methods:
                 ledger = p.Ledger(dev[128:])
                 record.access.clear()
-                z = choose_model(method, d, ctrl, g, ledger.read)
+                z = choose_model(method, d, ctrl, g, ledger.read, tasks=tasks)
                 seq = ledger.receipt
                 assert np.array_equal(seq, record.access)
                 assert len(seq) == len(set(seq)) and set(seq) <= set(dev[128:])
@@ -291,16 +338,20 @@ def process(a):
             raise SystemExit(
                 "Use a fresh output directory. This directory already contains a selection record."
             )
-        assert 1 <= a.take <= 2000
-        if a.design == "orders":
-            assert a.take <= 250
-        methods = (
-            TRIAL
-            if a.design == "trials"
-            else EXTRA if a.design == "orders" else ("fzw",)
+        limit = {"task-transfer": 16384, "task-controls": 2048, "orders": 250}.get(
+            a.design, 2000
         )
+        if not 1 <= a.take <= limit:
+            raise SystemExit(f"--take must be between 1 and {limit} for {a.design}.")
+        methods = {
+            "trials": TRIAL, "orders": EXTRA, "task-transfer": TRANSFER,
+            "task-controls": TASK_CONTROLS,
+        }.get(a.design, ("fzw",))
         if a.core_only:
-            methods = ("fixed", "fzw") if a.design == "trials" else ("fzw",)
+            if a.design in ("task-transfer", "task-controls"):
+                methods = ("coverage",)
+            else:
+                methods = ("fixed", "fzw") if a.design == "trials" else ("fzw",)
         args = [(directory, a.design, k, methods) for k in range(a.take)]
         with ProcessPoolExecutor(max_workers=a.workers) as pool:
             receipt = dict(pool.map(job, args))
@@ -348,7 +399,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("select", "evaluate"))
     parser.add_argument(
-        "--design", choices=("trials", "normal", "tasks", "orders"), default="trials"
+        "--design", choices=("trials", "normal", "tasks", "orders",
+                             "task-transfer", "task-controls"), default="trials"
     )
     parser.add_argument("--take", type=int, default=1)
     parser.add_argument("--core-only", action="store_true")

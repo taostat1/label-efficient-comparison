@@ -35,7 +35,7 @@ python -m whichlabels.les
 python reproduction/les/results/check.py
 ```
 
-The demo fits 33 models on one simulated training set and runs both procedures on the same validation records. The last command independently recalculates 78 rows of the application tables from saved, anonymized split results. It needs only the Python standard library.
+The demo fits 33 models on one simulated training set and runs both procedures on the same validation records. The last command recalculates 108 rows of Tables 4–11 in manuscript 12.28 from anonymized split summaries. It needs only the Python standard library. For the confidence limits, run `python reproduction/les/section4/check_1228.py` after installation.
 
 ## Two ways to choose one model
 
@@ -61,8 +61,21 @@ Mean total labels on 2,000 paired trial splits at $\delta=.05$. The last column 
 
 At $g=.005$, adaptive LES used **71.9% fewer labels than full validation** and **43.1% fewer than the AMS control**. The latter comparison changes both the review strategy and the tolerance rule. With the same adaptive rule and evidence calculation, replacing AMS ordering with LES ordering saved **11.7%** (1,302.8 to 1,150.7).
 
-The ratio of test success rates was **99.45%** (1,638 / 1,647), with a simultaneous 95% lower limit of 97.21%. When entire tasks were held out, only the middle standard cleared the 95% retention target by its lower limit. [All three standards, deviations and paired outcomes](reproduction/les/results/published.csv)
+The ratio of test success rates was **99.45%** (1,638 / 1,647), with a simultaneous 95% lower limit of 97.21%.
+
+### Holding out entire tasks
+
+When the test panel contains 20 unseen tasks, Algorithm 2 estimates variation across tasks. Rule A discounts the simulated loss correction by the share of validation trials whose task appeared in training. It uses task IDs from development only. At $g=.005$ the two comparisons in Table 8 give different answers to how much this saves.
+
+| Comparison on the first 2,048 task splits | Other procedure | Rule A with LES | Fewer labels |
+|---|---:|---:|---:|
+| AMS with fixed tolerance | 2,006.5 | 506.9 | 74.7% |
+| AMS review order with the same adaptive tolerance and evidence | 522.5 | 506.9 | 3.0% |
+
+Across all 16,384 task splits, including those above, rule A averaged 506.1 labels. It succeeded on **35.45%** of panels and full validation on **32.09%**. Their ratio was 110.48% (5,808 / 5,257). A ratio above one can occur when LES gains more successes than it loses.
+
+Table 10 separates panels by the number of acceptable fits. At $g=.010$, rule A recorded 570 successes against 911 for full validation when only one fit qualified, and 6,954 against 5,827 when several qualified. This grouping uses test outcomes only after selection. [Paired results](reproduction/les/results/published.csv) · [Task replay](reproduction/les/README.md) · [Bounds and weights](reproduction/les/section4/README.md)
 
 ## Citation
 
-Anonymous Authors. *Label-Efficient Model Selection with Finite-Sample Guarantees*. Research manuscript, version 12.26. [Software and replication materials](https://github.com/taostat1/label-efficient-comparison).
+Anonymous Authors. *Label-Efficient Model Selection with Finite-Sample Guarantees*. Research manuscript, version 12.28. [Software and replication materials](https://github.com/taostat1/label-efficient-comparison).

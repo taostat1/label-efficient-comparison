@@ -35,7 +35,7 @@ python -m whichlabels.les
 python reproduction/les/results/check.py
 ```
 
-示例用模拟数据拟合 33 个候选，在同一张验证表上运行两个算法。最后一条命令只依赖 Python 标准库，可以独立从匿名逐次结果重算应用部分的 78 行表格数据。
+示例用模拟数据拟合 33 个候选，在同一张验证表上运行两个算法。最后一条命令只依赖 Python 标准库，可从匿名划分记录重算 12.28 稿表 4–11 的 108 行结果。安装后运行 `python reproduction/les/section4/check_1228.py` 可核对相应的跨任务置信界。
 
 ## 两个算法
 
@@ -61,8 +61,21 @@ python reproduction/les/results/check.py
 
 在 $g=.005$ 时，自适应 LES 比全量验证少用 **71.9%** 的标签，比 AMS 对照少用 **43.1%**。后一比较同时改变了购买策略和验证精度。采用相同的自适应精度与证据计算方式，只将 AMS 顺序换成 LES 顺序，标签数从 1,302.8 降至 1,150.7，节省 **11.7%**。
 
-自适应 LES 和全量验证分别在 1,638 和 1,647 次划分中达标，两者达标率之比为 **99.45%**，同时 95% 置信下限为 97.21%。改为整组任务留出时，只有中间一档的下限超过 95%。[查看三档精度下的成本、标准差及配对结果](reproduction/les/results/published.csv)
+自适应 LES 和全量验证分别在 1,638 和 1,647 次划分中达标，两者达标率之比为 **99.45%**，同时 95% 置信下限为 97.21%。
+
+### 留出整个任务
+
+每次留出 20 个未参与训练和验证的任务。算法 2 按任务估计波动。方案 A 只使用开发集的任务编号，训练中见过的任务在验证集中占比越高，模拟时保留的损失修正就越少。表 8 在 $g=.005$ 时分别比较了整套方法和购买顺序的作用。
+
+| 前 2,048 次任务划分的对照 | 对照总标签 | 方案 A 配 LES 顺序 | 标签节省 |
+|---|---:|---:|---:|
+| 原始 AMS，固定精度 | 2,006.5 | 506.9 | 74.7% |
+| 相同自适应精度和证据计算，仅使用 AMS 顺序 | 522.5 | 506.9 | 3.0% |
+
+在包含上述划分的全部 16,384 次实验中，方案 A 平均使用 506.1 个标签。方案 A 和全量验证的达标率分别为 **35.45%** 和 **32.09%**，两者之比为 110.48%（5,808 / 5,257）。两种方法可以在不同划分上达标。
+
+表 10 进一步按合格模型数分组。取 $g=.010$ 时，在仅有一个合格模型的测试集中，方案 A 和全量验证分别达标 570 和 911 次。在有多个合格模型的测试集中，两者分别达标 6,954 和 5,827 次。该分组仅用于选择结束后的评价。[配对结果](reproduction/les/results/published.csv) · [复现步骤](reproduction/les/README.md) · [置信界与权重选择](reproduction/les/section4/README.md)
 
 ## 引用
 
-Anonymous Authors. *Label-Efficient Model Selection with Finite-Sample Guarantees*. Research manuscript, version 12.26. [代码与复现实验材料](https://github.com/taostat1/label-efficient-comparison).
+Anonymous Authors. *Label-Efficient Model Selection with Finite-Sample Guarantees*. Research manuscript, version 12.28. [代码与复现实验材料](https://github.com/taostat1/label-efficient-comparison).

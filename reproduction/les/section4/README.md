@@ -1,4 +1,58 @@
-# LES 12.26, Section 4 checks
+# LES confidence limits
+
+## 12.28, Tables 9, 14 and 15
+
+From the repository root, run the following command with Python 3.9 or
+newer and NumPy installed.
+
+```console
+python reproduction/les/section4/check_1228.py
+```
+
+The script recomputes 62 printed limits from saved study outcomes and
+exits with an error on a mismatch. It uses the two task files in
+[results](../results/README.md) and two additional inputs in this folder.
+All studies use splits of one robot archive. No video, trial identifiers
+or individual diagnoses are needed.
+
+| Table | Paired studies | Inversion | Cutoff |
+| --- | ---: | --- | ---: |
+| 9 | 16,384 | Lower and Mix for zero, A and V | 360 |
+| 14 | 4,000 or 16,384 | Upper shortfall and lower allowance at g = .005 | 120 |
+| 15, external controls | 2,048 | Savings and relative success of A against each control | 360 |
+| 15, joint analysis | 16,384 | Mix and upper cost differences for zero versus A, V and full validation | 1,080 |
+
+Each cutoff applies to its own family at 95% confidence. The joint analysis
+allocates error across 18 success limits and 36 directed cost differences,
+including directions omitted in print. The output reports lower ratios
+rounded down to hundredths of a percent and upper cost differences rounded
+up to tenths of a label. A negative upper difference favors zero correction.
+
+* `intervals_1228.csv.gz` groups identical paired success intervals with
+  multiplicities. Within each standard (`k = 1000 g`) and rule, columns
+  `slo,shi` and `flo,fhi` are inclusive ranks of the two endpoints for
+  LES and full validation on [1,4]. Two values of -1 mean an empty set.
+  Ranks preserve all changes in success as the weight varies. The checker
+  sweeps the endpoints and all intervening open intervals. It evaluates
+  the study multiplier at both extremes, 1 and 4, using the `marked` flag
+  for panels with at least six marked tasks. The equal-weight calculation
+  uses the first endpoint and multiplier 1.
+* `scores_1228.csv.gz` keeps the study order needed for predictable
+  centering. `different` marks distinct model choices, `X,Y` give their
+  test successes, and `sim_s,sim_f` count simulated successes out of 1,024
+  on disagreements. For agreements those two counts are unused and set
+  to zero. The first 4,000 A studies are a prefix of the 16,384.
+  [matched_1228.py](matched_1228.py) minimizes over all ordered score cuts
+  using prefix sums. It checks each endpoint and the adjacent grid point
+  in the unfavorable direction. A small tied-score example checks the
+  implementation against direct enumeration.
+
+[prepare_1228.py](prepare_1228.py) documents how these summaries were
+formed. Its two arguments point to the original study archives, which
+are unnecessary for the public check. No fitting or random sampling is
+performed by the checker.
+
+## 12.26, archived Section 4 checks
 
 These files reproduce the post-selection calculations in Sections 4.3,
 4.4 and 6.2 and Appendix C. They start at the saved study outcomes and
@@ -19,7 +73,7 @@ They write CSV files next to the scripts. Copies of the expected results
 are in expected/. The analysis unit throughout is a randomized split of
 one fixed archive. Splits do not represent independent robot platforms.
 
-## Matching scores on equal-weight panels at g = .005
+### Matching scores on equal-weight panels at g = .005
 
 check_order.py uses new_grades.csv for the 4,000 random trial splits, and
 taskconfirm_intervals.csv together with taskconfirm_choices.csv for the
@@ -37,7 +91,7 @@ endpoints on two designs. The older cutoff 40 covers two endpoints on
 one design. The two cutoffs answer different questions. Columns score_bound,
 remainder and surplus check the signed identity in Appendix C.2.
 
-## Rescoring under task weights
+### Rescoring under task weights
 
 check_shift.py reproduces Table 9 from taskconfirm_intervals.csv.
 The study multiplier gamma changes the relative frequency of studies
